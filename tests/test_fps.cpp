@@ -179,7 +179,7 @@ int main(int argc, char **argv) {
         Menu dm;
         Model m;
         dm.open();
-        for (int i = 0; i < 4; ++i) dm.key(Key::Down, m);
+        for (int i = 0; i < 5; ++i) dm.key(Key::Down, m);
         dm.key(Key::Enter, m);
         CHECK(dm.page() == 3, "the DISPLAY page opens");
         const std::vector<std::string> ln = dm.visible_lines(m);
