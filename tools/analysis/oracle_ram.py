@@ -2,7 +2,7 @@
 Plays scripted games (1 player; 2 players; several DIP/cocktail settings), takes snapshots at event-defined moments and, for every variable,
 prints its value at those moments next to what the screen shows. Writes docs/evidence/S10_ram_values.txt (use --check to compare)."""
 import sys, os, random, collections
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))     # append, not insert: tools/analysis/dis.py must not shadow the standard 'dis' module
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))     # append, not insert: nothing here should hide a standard module (as the old dis.py, now rom_dis.py, did)
 from harness import Board
 from render import render, tile_offset
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')

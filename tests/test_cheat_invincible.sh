@@ -2,6 +2,7 @@
 # The INVINCIBLE test cheat on the real ROM, in the original and in the readable rules (no ghost kills Pac-Man unless it is blue; blue ghosts are eaten).
 cd "$(dirname "$0")/.." || exit 2
 D=build/cheat; mkdir -p $D
+[ -f build/rom/prog.bin ] || python3 tools/check_rom.py >/dev/null || { echo "FAIL: no ROM (put pacman.zip in roms/)"; exit 2; }
 g++ -std=c++17 -O2 -Wall -Wextra -Itests/oracle -Isrc tests/test_cheat_invincible.cpp src/app/replay.cpp src/board/machine.cpp src/board/bus.cpp -o $D/test_cheat_invincible 2>&1 | grep -E "error" && { echo "FAIL: build"; exit 1; }
 python3 tools/analysis/oracle_replay.py --make $D/s27.replay 7273 >/dev/null || { echo "FAIL: replay"; exit 1; }
 $D/test_cheat_invincible $D/s27.replay > $D/report.txt; rc=$?

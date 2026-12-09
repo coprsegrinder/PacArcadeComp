@@ -1,4 +1,4 @@
-# dis.py: prints a range of the linear disassembly of the player's ROM (analysis helper; needs build/rom/prog_raw.asm made from your own ROM).
+# rom_dis.py (not "dis.py": that name hides Python's own dis module, which newer Pythons import by themselves): prints a range of the linear disassembly of the player's ROM (analysis helper; needs build/rom/prog_raw.asm made from your own ROM).
 import re,sys
 lines=open('build/rom/prog_raw.asm').read().split('\n')
 idx={}
