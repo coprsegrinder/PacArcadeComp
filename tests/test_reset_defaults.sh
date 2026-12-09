@@ -1,11 +1,10 @@
 #!/bin/sh
-# S34D + S34E: the two RESET TO DEFAULTS items (DISPLAY page: look only, no restart; GAME OPTIONS page: game settings only, restarts) and the live DIP change, in the real program (no window needed beyond the Xvfb the other S34 tests use).
-#  1. the S27 replay (7,273 frames) with settings set to non-default by command-line options (rules READABLE, frame rate, filters, ...) and the reset pressed twice at tick 3000: the frame hash log equals a plain run
-#     (the reset does not change the game, switching READABLE -> ORIGINAL in the middle is invisible), the log says the settings are back and that the game was NOT restarted
-#  2. the settings file after the reset is byte-identical to one written from the standard settings; the saved high score and the controls file are untouched
+# RESTORE DEFAULTS (the question page on the first menu page: YES gives Cmd::RestoreDefaults; the old two RESET TO DEFAULTS items and the VANILLA switch are gone) and the live DIP change, in the real program (no window needed beyond the Xvfb the other S34 tests use).
+#  1. the S27 replay (7,273 frames) with settings set to non-default by command-line options (rules READABLE, frame rate, filters, ...) and RESTORE DEFAULTS at tick 3000: the frame hash log equals a plain run
+#     (the restore does not change the game, switching READABLE -> ORIGINAL in the middle is invisible), the log says the settings are back and that the game was NOT restarted
+#  2. the settings file after the restore is the standard one in every key (display, controls, sound, game options); the saved high score and the controls file are untouched
 #  3. lives changed at the attract screen (tick 1000) are put into the running game: from the coin on, the hashes equal a run that started with that setting
 #  4. lives changed in the middle of a game (tick 5000): the game goes on unchanged for its whole length (hash log equal until the game is over)
-#  5. one Enter only (not twice) resets nothing
 # Needs roms/pacman.zip, g++, SDL2 and a display (Xvfb :99). About 2 minutes.
 cd "$(dirname "$0")/.." || exit 2
 T=build/s34d; rm -rf $T/a $T/a2 $T/a3 $T/b $T/c $T/ref $T/e $T/f $T/g $T/h $T/one; mkdir -p $T/a $T/b $T/c $T/ref $T/e $T/f $T/g $T/h $T/one
@@ -41,36 +40,31 @@ curve strong
 glow strong
 crt_mask strong
 rules readable
+volume 30
+mute on
 S
 printf 'purist on\n' >> $T/a/settings.cfg    # an old file with the removed key: reported and ignored
 printf 'KEEP-THIS-CONTROLS-FILE\n' > $T/a/controls.cfg; cp $T/a/controls.cfg $T/a/controls.before
 cp $T/a/hs.txt $T/a/hs.before
 run ref
-run a --rules readable --fps 144 --scanlines --surround ambient --curve strong --glow strong --crt-mask strong --cmd-at 3000:resetdisplay,3000:resetdisplay
+run a --rules readable --fps 144 --scanlines --surround ambient --curve strong --glow strong --crt-mask strong --cmd-at 3000:restoredefaults
 cmp -s $T/a/hash.log $T/ref/hash.log && r=same || r=different
-chk "1. frame hashes with the DISPLAY reset in the middle equal the plain run ($(wc -l < $T/ref/hash.log) frames)" $r same
-chk "1. the log says the display settings are back to standard" "$(grep -c 'display settings are back to their standard values' $T/a/out.txt)" 1
+chk "1. frame hashes with RESTORE DEFAULTS in the middle equal the plain run ($(wc -l < $T/ref/hash.log) frames)" $r same
+chk "1. the log says every setting is back to standard" "$(grep -c 'every setting of the menu is back to its standard value' $T/a/out.txt)" 1
 chk "1. the log says the game was not restarted" "$(grep -c 'Game: restarted' $T/a/out.txt)" 0
-chk "1. the first Enter only asked (the log has the question once)" "$(grep -c 'press Enter again on DISPLAY' $T/a/out.txt)" 1
-chk "1. the DISPLAY reset left the rules alone (READABLE stays; no other rules line)" "$(grep -c 'Game rules: READABLE' $T/a/out.txt)" 1
-run b --rules readable --cmd-at 3000:resetgame,3000:resetgame
-chk "1b. the GAME OPTIONS reset restarts the game (log)" "$(grep -c 'Game: restarted (game settings reset)' $T/b/out.txt)" 1
-chk "1b. the log says what was reset" "$(grep -c 'game settings are back to their standard values' $T/b/out.txt)" 1
-chk "1b. and that the display was not touched" "$(grep -c 'display, sound, keys, buttons, high score' $T/b/out.txt)" 1
-run c --rules readable --cmd-at 3000:resetgame
-chk "1b. one Enter alone restarts nothing" "$(grep -c 'Game: restarted' $T/c/out.txt)" 0
+run b --rules readable --cmd-at 3000:restoredefaults
+chk "1b. no restart for the game options either" "$(grep -c 'Game: restarted' $T/b/out.txt)" 0
 # 2. the settings file after each reset (a replay run neither reads nor writes the settings file, so these runs are plain runs that stop after 400 machine frames)
 run2() { d=$1; shift; timeout 300 build/app/pacman-port --fast --no-audio --ticks 400 --config $T/$d/controls.cfg --hiscore $T/$d/hs.txt "$@" > $T/$d/out.txt 2>&1 || { echo "FAIL: run2 $d"; fail=1; }; }
 for d in a2 a3; do mkdir -p $T/$d; cp $T/a/settings.cfg $T/$d/settings.cfg; cp $T/a/controls.cfg $T/$d/controls.cfg; cp $T/a/hs.txt $T/$d/hs.txt; cp $T/a/controls.cfg $T/$d/controls.before; cp $T/a/hs.txt $T/$d/hs.before; done
 sed -i 's/^lives 3/lives 5/' $T/a3/settings.cfg
-run2 a2 --cmd-at 100:resetdisplay,100:resetdisplay
-run2 a3 --cmd-at 100:resetgame,100:resetgame
+run2 a2 --cmd-at 100:restoredefaults
+run2 a3 --cmd-at 100:restoredefaults
 chk "2. the old 'purist on' line is reported and ignored" "$(grep -c 'ignored: purist on' $T/a2/out.txt)" 1
-chk "2. DISPLAY reset: display keys are standard in the file" "$(grep -c '^frame_rate 60\|^scanlines off\|^fill off\|^smooth off\|^window_frame on\|^help_panel off\|^run_summary on\|^surround black\|^curve off\|^glow off\|^crt_mask off' $T/a2/settings.cfg)" 11
-chk "2. DISPLAY reset: game keys and the other keys are kept" "$(grep -c '^rules readable\|^vibration off\|^pad_symbols xbox\|^pause_on_focus_loss off\|^hints keyboard\|^lightbar off' $T/a2/settings.cfg)" 6
-chk "2. GAME reset: rules and lives are standard in the file" "$(grep -c '^rules original\|^lives 3\|^bonus 10000\|^difficulty normal\|^ghost_names normal' $T/a3/settings.cfg)" 5
-chk "2. GAME reset: display and the other keys are kept" "$(grep -c '^frame_rate 144\|^scanlines on\|^surround ambient\|^vibration off\|^lightbar off' $T/a3/settings.cfg)" 5
-chk "2. GAME reset restarted the machine" "$(grep -c 'Game: restarted (game settings reset)' $T/a3/out.txt)" 1
+for d in a2 a3; do
+  chk "2. $d: every menu key is standard in the file" "$(grep -c '^frame_rate 60$\|^scanlines off$\|^fill off$\|^smooth off$\|^window_frame on$\|^help_panel off$\|^lives 3$\|^bonus 10000$\|^difficulty normal$\|^ghost_names normal$\|^vibration heavy$\|^pad_symbols auto$\|^pause_on_focus_loss on$\|^hints auto$\|^lightbar on$\|^run_summary on$\|^surround black$\|^curve off$\|^glow off$\|^crt_mask off$\|^rules original$\|^volume 100$\|^mute off$' $T/$d/settings.cfg)" 23
+  chk "2. $d: no restart" "$(grep -c 'Game: restarted' $T/$d/out.txt)" 0
+done
 for d in a2 a3; do
   cmp -s $T/$d/controls.cfg $T/$d/controls.before && r=same || r=different
   chk "2. $d: the controls file is untouched" $r same
@@ -109,8 +103,4 @@ head -n 5200 $T/h/hash.log > $T/h/head.log; head -n 5200 $T/ref/hash.log > $T/re
 cmp -s $T/h/head.log $T/ref/head.log && r=same || r=different
 chk "4. the game in progress is not changed (first 5200 frames equal the plain run)" $r same
 chk "4. no restart" "$(grep -c 'Game: restarted' $T/h/out.txt)" 0
-# 5. one Enter only
-run one --cmd-at 3000:resetdisplay
-cp $T/a/settings.cfg $T/one/settings.before 2>/dev/null
-chk "5. one Enter alone asks and resets nothing" "$(grep -c 'display settings are back' $T/one/out.txt)" 0
 [ $fail = 0 ] && echo "PASS test_reset_defaults.sh" || { echo "FAIL test_reset_defaults.sh"; exit 1; }

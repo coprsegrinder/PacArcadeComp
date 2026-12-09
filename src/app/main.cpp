@@ -410,7 +410,6 @@ int main(int argc, char **argv) {
     }
     bool purist = o.purist, help_pin = st.help_pin;   // S34D: `purist` is only the test flag --purist now (Purist mode in the menu is the Reset to defaults button)
     bool rules_pref = o.rules_readable || st.rules_readable; // T02i: RULES READABLE chosen (command line or settings)
-    bool vanilla = st.vanilla; // VANILLA: the game plays with the standard settings and rules, and without save states, rewind or cheats
     if (use_settings && o.rules_file.empty()) { // T02i: rules.cfg next to the program, else in the settings folder
         const std::string settings_dir = settings_path.empty() ? std::string() : fsx::path(settings_path).parent_path().string();
         const std::string cands[2] = {o.exe_dir + "rules.cfg", settings_dir.empty() ? std::string() : (fsx::path(settings_dir) / "rules.cfg").string()}; // next to the program first
@@ -419,13 +418,13 @@ int main(int argc, char **argv) {
             if (c.empty() || !fsx::exists(c, ec)) continue;
             std::string pr, er;
             if (rules::load_file(c, rules::user_tuning(), &pr, &er)) {
-                say("Rules file: loaded " + c + (rules::user_tuning().active ? " (values differ from the standard: MODDED" + std::string(purist ? ", but Purist mode ignores it)" : vanilla ? ", but Vanilla ignores it)" : ")") : " (all values standard)"));
+                say("Rules file: loaded " + c + (rules::user_tuning().active ? " (values differ from the standard: MODDED" + std::string(purist ? ", but Purist mode ignores it)" : ")") : " (all values standard)"));
                 if (!pr.empty()) say("Rules file: some lines were ignored:\n" + pr);
                 break;
             }
         }
     }
-    auto rules_readable_now = [&]() { return !purist && !vanilla && (rules_pref || rules::user_tuning().active); };
+    auto rules_readable_now = [&]() { return !purist && (rules_pref || rules::user_tuning().active); };
     auto rules_table = [&]() -> const Machine::RuleHook * { rules::standard_only() = !rules_readable_now(); return rules::table_for(rules_readable_now()); }; // T02i (N49b: without the Z80 the original rules are the same table with the standard tuning)
     m.rules = rules_table(); // T02a: Purist mode always runs the original ROM routines
     say(rules_readable_now() ? (rules::user_tuning().active ? "Game rules: READABLE with a rules file (MODDED)" : "Game rules: READABLE (the proved readable rules in src/logic run instead of the ROM routines)") : "Game rules: original ROM routines"
@@ -442,19 +441,9 @@ int main(int argc, char **argv) {
     dip_chosen.bonus = (DipSettings::Bonus)st.bonus;
     dip_chosen.normal_difficulty = st.diff_normal;
     dip_chosen.normal_ghost_names = st.names_normal;
-    // The DIP switches the machine is to have: the player's choice, or the standard ones while VANILLA is on (the choice itself is kept).
-    auto dip_effective = [&]() -> DipSettings {
-        if (!vanilla) return dip_chosen;
-        const menu::Settings d;
-        DipSettings x;
-        x.lives = (DipSettings::Lives)d.lives;
-        x.bonus = (DipSettings::Bonus)d.bonus;
-        x.normal_difficulty = d.diff_normal;
-        x.normal_ghost_names = d.names_normal;
-        return x;
-    };
+    // The DIP switches the machine is to have: the player's choice.
+    auto dip_effective = [&]() -> DipSettings { return dip_chosen; };
     DipSettings applied_dip = dip_effective(); // what the machine was started with (the ROM reads the DIP switches only at power-on)
-    if (vanilla) say("Vanilla: ON (standard game settings and original rules; no save states, rewind or cheats)");
     // S34E: achievements count only while every GAME setting is at its standard value (what the running game really uses: the DIP switches the machine sees, m.bus.dsw1, and the rules).
     auto game_settings_standard = [&]() -> bool {
         const menu::Settings d;
@@ -463,7 +452,7 @@ int main(int argc, char **argv) {
         x.bonus = (DipSettings::Bonus)d.bonus;
         x.normal_difficulty = d.diff_normal;
         x.normal_ghost_names = d.names_normal;
-        return m.bus.dsw1 == x.to_byte() && (vanilla || (rules_pref == d.rules_readable && !rules::user_tuning().active));
+        return m.bus.dsw1 == x.to_byte() && (rules_pref == d.rules_readable && !rules::user_tuning().active);
     };
     bool ach_settings_said = true;   // the last state of game_settings_standard() that was written to the log
     Replay rp;
@@ -1177,7 +1166,7 @@ int main(int argc, char **argv) {
     auto quick_save = [&]() { slot_save(1); };
     auto quick_load = [&]() { slot_load(1); };
     bool cheat_invincible = false;   // the INVINCIBLE test cheat (Esc > CHEATS > INVINCIBLE): session only, never saved; off in Purist mode and in scripted runs
-    auto play_aids = [&]() { return extras && !vanilla; }; // save states, rewind and cheats (the saved high score stays with `extras`)
+    auto play_aids = [&]() { return extras; }; // save states, rewind and cheats (the saved high score stays with `extras`)
     auto one_tick = [&]() { // one machine frame, with the S33 extras around it
         if (play_aids()) {
             state::capture(m, wsg, scratch_state);
@@ -1215,7 +1204,7 @@ int main(int argc, char **argv) {
         if (!o.events_file.empty() && !purist) evr.feed(events::read_raw([&](unsigned a) { return (int)m.bus.read(a); }), (unsigned)ticks);
         if (extras) {
             keeper.after_tick(m);
-            if (!purist && !vanilla && rules::user_tuning().active) keeper.note_assist(assist::kModded); // T02i: a modded game does not count
+            if (!purist && rules::user_tuning().active) keeper.note_assist(assist::kModded); // T02i: a modded game does not count
             std::string msg = keeper.take_message();
             if (!msg.empty()) say(msg);
         }
@@ -1429,8 +1418,8 @@ int main(int argc, char **argv) {
             if (c == std::string::npos) continue;
             const std::string n = it.substr(c + 1);
             using menu::Cmd;
-            const Cmd cm = n == "resetdisplay" ? Cmd::ResetDisplay : n == "resetgame" ? Cmd::ResetGame : n == "lives" ? Cmd::Lives : n == "bonus" ? Cmd::Bonus : n == "difficulty" ? Cmd::Difficulty : n == "names" ? Cmd::Names
-                         : n == "scanlines" ? Cmd::Scanlines : n == "rules" ? Cmd::Rules : n == "surround" ? Cmd::Surround : n == "restart" ? Cmd::Restart : n == "vanilla" ? Cmd::Vanilla : n == "savestate" ? Cmd::SaveState : n == "loadstate" ? Cmd::LoadState : Cmd::None;
+            const Cmd cm = n == "restoredefaults" ? Cmd::RestoreDefaults : n == "lives" ? Cmd::Lives : n == "bonus" ? Cmd::Bonus : n == "difficulty" ? Cmd::Difficulty : n == "names" ? Cmd::Names
+                         : n == "scanlines" ? Cmd::Scanlines : n == "rules" ? Cmd::Rules : n == "surround" ? Cmd::Surround : n == "restart" ? Cmd::Restart : n == "savestate" ? Cmd::SaveState : n == "loadstate" ? Cmd::LoadState : Cmd::None;
             if (cm != Cmd::None) cmdat.push_back({std::atol(it.c_str()), cm, false});
         }
     }
@@ -1520,7 +1509,6 @@ int main(int argc, char **argv) {
     // ---- S34: the menu. Every function key and every menu item goes through do_cmd, so they always do the same thing.
     menu::Menu mn;
     menu::Model model;
-    int reset_armed = 0;   // S34E: 0 nothing asked, 1 DISPLAY reset asked, 2 GAME OPTIONS reset asked, 3 VANILLA asked, 4 QUIT GAME asked (the first Enter on a RESET TO DEFAULTS item arms it, the second one does it (opening or closing the menu disarms it)
     auto fill_model = [&]() {
         model.purist = purist;
         model.scanlines = scanlines;
@@ -1536,7 +1524,7 @@ int main(int argc, char **argv) {
         model.volume = volume_pref;
         model.mute = mute_pref;
         model.pad_symbols = pad_symbols;
-        if (mn.is_open() && mn.page() >= 4) refresh_slots(); // X12: the picker shows what the files say now
+        if (mn.is_open() && (mn.page() == 4 || mn.page() == 5)) refresh_slots(); // X12: the picker shows what the files say now
         for (int i = 0; i < state::kSlots; ++i) model.slot_line[i] = state::slot_line(i + 1, slot_nfo[i + 1]);
         model.hints = hints_pref;
         model.lightbar = lightbar_pref;
@@ -1548,7 +1536,6 @@ int main(int argc, char **argv) {
         model.ach_mask = ach.mask();
         model.ach_blocked = !game_settings_standard();
         model.cheat_invincible = cheat_invincible;
-        model.vanilla = vanilla;
         for (int i = 0; i < achievements::kCount && i < 24; ++i) ach.progress(i, &model.ach_have[i], &model.ach_need[i]);
         model.hint_device = (int)lastdev.hint_device();
         for (int i = 0; i < 3; ++i) model.pad_game_btn[i] = bind.pad[i];
@@ -1598,7 +1585,6 @@ int main(int argc, char **argv) {
         x.diff_normal = dip_chosen.normal_difficulty;
         x.names_normal = dip_chosen.normal_ghost_names;
         x.rules_readable = rules_pref;
-        x.vanilla = vanilla;
         std::string e;
         if (!menu::save_settings(settings_path, x, &e)) say("Settings: could not save (" + e + ")");
     };
@@ -1639,7 +1625,6 @@ int main(int argc, char **argv) {
             }());
         };
     auto open_menu = [&]() {
-        reset_armed = 0;
         fill_model();
         mn.note.clear();
         mn.open();
@@ -1649,7 +1634,6 @@ int main(int argc, char **argv) {
         say("Menu: opened (the game is paused)");
     };
     auto close_menu = [&]() {
-        reset_armed = 0;
         mn.close();
         mn.note.clear();
         paused = false;
@@ -1707,11 +1691,10 @@ int main(int argc, char **argv) {
         };
     auto do_cmd = [&](menu::Cmd c, int delta) {
         using menu::Cmd;
-        if (c != Cmd::ResetDisplay && c != Cmd::ResetGame && c != Cmd::Vanilla && c != Cmd::Quit) reset_armed = 0;
         fill_model();
         if (menu::locked(c, model)) {
-            mn.note = vanilla ? "LOCKED BY VANILLA" : "LOCKED (TEST FLAG)";
-            flash(vanilla ? "that is switched off while Vanilla is on" : "that is switched off by the --purist test flag");
+            mn.note = "LOCKED (TEST FLAG)";
+            flash("that is switched off by the --purist test flag");
             return;
         }
         mn.note.clear();
@@ -1959,15 +1942,9 @@ int main(int argc, char **argv) {
             persist();
             say(std::string("Display: key help beside the game ") + (help_pin ? "on" : "off"));
             break;
-        case Cmd::ResetDisplay: {   // S34E: DISPLAY > RESET TO DEFAULTS: only the look, at once, the game is not touched
-            if (reset_armed != 1) {
-                reset_armed = 1;
-                mn.note = "ENTER AGAIN TO RESET";
-                say("Menu: press Enter again on DISPLAY > RESET TO DEFAULTS to put the display settings back to their standard values (the game is not restarted and not changed)");
-                break;
-            }
-            reset_armed = 0;
+        case Cmd::RestoreDefaults: {   // the question page RESTORE DEFAULTS? > YES: every setting the menu keeps goes back to its standard value, at once; the game is not restarted
             const menu::Settings d;   // the standard settings: the one list in docs/notes/settings_table.md
+            // display
             scanlines = d.scanlines;
             fit = d.fill ? display::Fit::Fill : display::Fit::Integer;
             smooth_pref = d.smooth;
@@ -1984,61 +1961,41 @@ int main(int argc, char **argv) {
             glow_level = d.glow;
             curve_level = d.curve;
             surround_mode = d.surround;
-            persist();
-            fill_model();
-            say("Settings: the display settings are back to their standard values (frame rate, scanlines, pacing, scaling, window frame, key panel, run summary, CRT mask, glow, curve, surround); nothing else was changed and the game was not restarted");
-            mn.note = "DISPLAY RESET";
-            break;
-        }
-        case Cmd::ResetGame: {   // S34E: GAME OPTIONS > RESET TO DEFAULTS: only the game settings; the game restarts so that they take effect
-            if (reset_armed != 2) {
-                reset_armed = 2;
-                mn.note = "ENTER AGAIN. RESTARTS";
-                say("Menu: press Enter again on GAME OPTIONS > RESET TO DEFAULTS to put the game settings back to their standard values; THE GAME RESTARTS (keys, buttons, high score, records, achievements and save slots are kept)");
-                break;
+            // controls (the keys and pad buttons themselves are kept)
+            vib_pref = d.vibration;
+            hx.set_level(purist ? 0 : vib_pref);
+            lightbar_pref = d.lightbar;
+            hints_pref = d.hints;
+            pad_symbols = d.pad_symbols;
+            pause_focus_pref = d.pause_focus;
+            if (!bind.one_button_start) {
+                bind.one_button_start = true;
+                save_controls();
             }
-            reset_armed = 0;
-            const menu::Settings d;
+            // sound
+            volume_pref = d.volume;
+            mute_pref = d.mute;
+            apply_volume();
+            // game options: they apply from the next game, like each of them does when it is chosen one by one; nothing restarts
             rules_pref = d.rules_readable;
+            m.rules = rules_table();
             dip_chosen.lives = (DipSettings::Lives)d.lives;
             dip_chosen.bonus = (DipSettings::Bonus)d.bonus;
             dip_chosen.normal_difficulty = d.diff_normal;
             dip_chosen.normal_ghost_names = d.names_normal;
             persist();
-            say(std::string("Settings: the game settings are back to their standard values (lives, bonus life, difficulty, ghost names, rules); display, sound, keys, buttons, high score, records, achievements and save slots were not changed") +
+            fill_model();
+            say(std::string("Settings: every setting of the menu is back to its standard value (display, controls, sound, game options); the game was not restarted (the game options apply from the next game); keys, buttons, window size and place, high score, records, achievements and save slots were not changed") +
                 (rules::user_tuning().active ? "; a rules file (rules.cfg) is still in use, so the readable rules still run (remove the file to go back to the original rules)" : ""));
-            restart_machine("game settings reset");
-            close_menu();
+            mn.go_main();
+            mn.note = "DEFAULTS RESTORED";
             break;
         }
         case Cmd::Locked:
-            mn.note = vanilla ? "LOCKED BY VANILLA" : "LOCKED (TEST FLAG)";
-            flash(vanilla ? "that is switched off while Vanilla is on" : "that is switched off by the --purist test flag");
+            mn.note = "LOCKED (TEST FLAG)";
+            flash("that is switched off by the --purist test flag");
             break;
-        case Cmd::Vanilla: { // either way the machine restarts, so that no game is played partly with and partly without it
-            if (reset_armed != 3) {
-                reset_armed = 3;
-                mn.note = "ENTER AGAIN. RESTARTS";
-                say("Menu: press Enter again on VANILLA to switch it; THE GAME RESTARTS");
-                break;
-            }
-            reset_armed = 0;
-            vanilla = !vanilla;
-            cheat_invincible = false;
-            persist();
-            say(vanilla ? "Vanilla: ON (standard game settings and original rules; no save states, rewind or cheats)" : "Vanilla: off (your game settings apply again)");
-            restart_machine(vanilla ? "vanilla on" : "vanilla off");
-            close_menu();
-            break;
-        }
-        case Cmd::Quit:
-            if (reset_armed != 4) {   // G16: "really quit?": the first Enter asks, the second one quits (any other item, or closing the menu, takes the question back)
-                reset_armed = 4;
-                mn.note = "ENTER AGAIN TO QUIT";
-                say("Menu: press Enter again on QUIT GAME to quit");
-                break;
-            }
-            reset_armed = 0;
+        case Cmd::Quit:   // reached only from the question page QUIT GAME? > YES
             running = false;
             say("Menu: quit");
             break;
@@ -2220,7 +2177,7 @@ int main(int argc, char **argv) {
                 bool down = e.type == SDL_CONTROLLERBUTTONDOWN;
                 if (pc == controls::PadCommand::Rewind) {
                     pad_rewind_down = down;
-                    if (down && !play_aids()) flash(vanilla ? "rewind is switched off while Vanilla is on" : "rewind is switched off in Purist mode");
+                    if (down && !play_aids()) flash("rewind is switched off in Purist mode");
                 } else if (down && pc == controls::PadCommand::Menu) open_menu();
                 else if (down && pc == controls::PadCommand::Pause) {
                     paused = !paused;

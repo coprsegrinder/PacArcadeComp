@@ -89,7 +89,7 @@ sh tests/test_native_f47.sh 30000 10000 2000   # N47: the native reset and boot 
 sh tests/test_native_f47a.sh 30000 10000 2000   # N47a: the native power-on self test equals the ROM (the evidence run uses 1,000,000 frames)
 sh tests/test_native_f47b.sh 30000 10000 2000   # N47b: the native service-switch test screen equals the ROM (the evidence run uses 1,000,000 frames)
 sh tests/test_dip_live.sh   # S34D: new DIP switches put into the running machine equal a power-on with them
-sh tests/test_reset_defaults.sh   # S34D/S34E: the two RESET TO DEFAULTS items and the live DIP change
+sh tests/test_reset_defaults.sh   # RESTORE DEFAULTS (no restart) and the live DIP change
 sh tests/test_achievement_settings.sh   # S34E: achievements follow the game settings, not the look
 sh tests/test_no_z80_header.sh
 sh tests/test_padbuttons.sh   # N49b: (was not in run_all; the Purist refusal text changed in S34D)

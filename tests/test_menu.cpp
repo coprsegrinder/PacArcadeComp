@@ -2,6 +2,8 @@
 // Usage: test_menu pacman.zip (build/run: tests/test_menu.sh)
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "../src/board/romset.h"
@@ -38,7 +40,8 @@ int main(int argc, char **argv) {
     expect(mn.page() == 0 && mn.cursor() == 0, "opens on the first item of the main page");
     expect(mn.key(Key::Enter, m).cmd == Cmd::Resume, "Enter on RESUME resumes");
     expect(mn.key(Key::Up, m).cmd == Cmd::None && mn.cursor() == 11, "Up from the first item wraps to the last (QUIT GAME)");
-    expect(mn.key(Key::Enter, m).cmd == Cmd::Quit, "Enter on QUIT GAME quits");
+    expect(mn.key(Key::Enter, m).cmd == Cmd::None && mn.page() == 11, "Enter on QUIT GAME asks first (the question page)");
+    mn.key(Key::Back, m);
     mn.key(Key::Down, m);
     for (int i = 0; i < 3; ++i) mn.key(Key::Down, m);
     expect(mn.cursor() == 3, "cursor on GAME OPTIONS");
@@ -88,47 +91,51 @@ int main(int argc, char **argv) {
                value_text(Cmd::Names, m) == "ALTERNATE",
            "DIP values are shown in words");
     m = Model();
-    {   // S34E: no Purist item anywhere; the two RESET TO DEFAULTS items sit on their own pages
+    {   // no Purist item anywhere, no Vanilla item, no RESET TO DEFAULTS items on the pages: one RESTORE DEFAULTS item on the first page, which asks first
         bool any = false;
-        for (int c = 0; c <= (int)Cmd::Locked; ++c) if (label_of((Cmd)c).find("PURIST") != std::string::npos) any = true;
-        expect(!any, "S34E: no menu item is called PURIST");
-        expect(label_of(Cmd::ResetDisplay) == "RESET TO DEFAULTS" && label_of(Cmd::ResetGame) == "RESET TO DEFAULTS", "S34E: both reset items are labelled RESET TO DEFAULTS");
-        Menu a; a.open(); m.purist = false;
-        while (a.page() != 3) { a.key(Key::Down, m); if (a.cursor() == 5 && a.page() == 0) { a.key(Key::Enter, m); } if (a.page() == 0 && a.cursor() > 9) break; }
-        expect(a.page() == 3, "S34E: the DISPLAY page opens");
-        bool found = false;
-        for (int i = 0; i < 20 && !found; ++i) { if (a.visible_lines(m)[a.cursor()] == "RESET TO DEFAULTS") found = true; else a.key(Key::Down, m); }
-        expect(found && a.key(Key::Enter, m).cmd == Cmd::ResetDisplay, "S34E: DISPLAY has RESET TO DEFAULTS and Enter on it gives the display reset");
-        Menu g; g.open();
-        for (int i = 0; i < 3; ++i) g.key(Key::Down, m);
-        g.key(Key::Enter, m);
-        bool fg = false;
-        for (int i = 0; i < 20 && !fg; ++i) { if (g.visible_lines(m)[g.cursor()] == "RESET TO DEFAULTS") fg = true; else g.key(Key::Down, m); }
-        expect(g.page() == 1 && fg && g.key(Key::Enter, m).cmd == Cmd::ResetGame, "S34E: GAME OPTIONS has RESET TO DEFAULTS and Enter on it gives the game reset");
+        for (int c = 0; c <= (int)Cmd::Locked; ++c) {
+            const std::string l = label_of((Cmd)c);
+            if (l.find("PURIST") != std::string::npos || l.find("VANILLA") != std::string::npos || l.find("RESET TO DEFAULTS") != std::string::npos) any = true;
+        }
+        expect(!any, "no menu item is called PURIST, VANILLA or RESET TO DEFAULTS");
+        m.purist = false;
+        auto main_row = [&](Menu &a, const char *label) {   // moves the cursor of the first page to the row with this label
+            for (int i = 0; i < 14; ++i) { if (a.visible_lines(m)[a.cursor()] == label) return true; a.key(Key::Down, m); }
+            return false;
+        };
+        Menu a; a.open();
+        expect(main_row(a, "RESTORE DEFAULTS"), "the first page has RESTORE DEFAULTS");
+        const std::vector<std::string> mainlines = a.visible_lines(m);
+        expect(mainlines[mainlines.size() - 1] == "QUIT GAME" && mainlines[mainlines.size() - 2] == "RESTORE DEFAULTS", "RESTORE DEFAULTS sits directly above QUIT GAME");
+        expect(a.key(Key::Enter, m).cmd == Cmd::None && a.page() == 10, "Enter on it opens the question page");
+        expect(a.visible_lines(m).size() == 2 && a.visible_lines(m)[0] == "NO" && a.visible_lines(m)[1] == "YES" && a.cursor() == 0, "the question has NO first, and NO is selected");
+        expect(a.key(Key::Enter, m).cmd == Cmd::None && a.page() == 0, "Enter on NO goes back and changes nothing");
+        main_row(a, "RESTORE DEFAULTS"); a.key(Key::Enter, m); a.key(Key::Down, m);
+        expect(a.key(Key::Enter, m).cmd == Cmd::RestoreDefaults, "Enter on YES gives the restore command");
+        Menu q; q.open();
+        expect(main_row(q, "QUIT GAME") && q.key(Key::Enter, m).cmd == Cmd::None && q.page() == 11, "QUIT GAME opens its question page");
+        expect(q.visible_lines(m)[0] == "NO" && q.key(Key::Enter, m).cmd == Cmd::None && q.page() == 0, "NO goes back");
+        main_row(q, "QUIT GAME"); q.key(Key::Enter, m); q.key(Key::Down, m);
+        expect(q.key(Key::Enter, m).cmd == Cmd::Quit, "YES quits");
+        Menu e; e.open(); main_row(e, "RESTORE DEFAULTS"); e.key(Key::Enter, m); e.key(Key::Back, m);
+        expect(e.page() == 0, "Esc on the question goes back");
     }
-    {   // VANILLA: what changes how the game plays is locked, the look and the pause are not
-        Model v;
-        v.vanilla = true;
-        for (Cmd c : {Cmd::SaveState, Cmd::LoadState, Cmd::SaveSlot, Cmd::LoadSlot, Cmd::CheatInvincible, Cmd::Lives, Cmd::Bonus, Cmd::Difficulty, Cmd::Names, Cmd::Rules, Cmd::ResetGame})
-            expect(locked(c, v), "locked in Vanilla: " + label_of(c));
-        for (Cmd c : {Cmd::Resume, Cmd::Vanilla, Cmd::Restart, Cmd::Quit, Cmd::Keys, Cmd::FrameRate, Cmd::CrtLook, Cmd::Surround, Cmd::Vibration, Cmd::FocusPause, Cmd::RunSummary, Cmd::ResetDisplay})
-            expect(!locked(c, v), "free in Vanilla: " + label_of(c));
-        expect(value_text(Cmd::Vanilla, v) == "ON" && value_text(Cmd::Vanilla, Model()) == "OFF", "VANILLA shows ON / OFF");
-        Menu vm;
-        vm.open();
-        bool at = false;
-        for (int i = 0; i < 11 && !at; ++i) { if (vm.visible_lines(v)[vm.cursor()].rfind("VANILLA", 0) == 0) at = true; else vm.key(Key::Down, v); }
-        expect(at && vm.key(Key::Enter, v).cmd == Cmd::Vanilla, "the main page has VANILLA and Enter on it gives the command");
-        Settings in, out;
-        in.vanilla = true;
+    {   // the old VANILLA line of a saved file is ignored without a message, and no longer written
         std::string err, probs;
-        expect(save_settings("build/s34/vanilla.cfg", in, &err) && load_settings("build/s34/vanilla.cfg", out, &probs) && out.vanilla && probs.empty(), "vanilla is saved and loaded");
+        Settings out;
+        FILE *f = std::fopen("build/s34/vanilla.cfg", "wb");
+        if (f) { std::fputs("vanilla on\nlives 5\n", f); std::fclose(f); }
+        expect(load_settings("build/s34/vanilla.cfg", out, &probs) && probs.empty() && out.lives == 3, "an old vanilla line is ignored");
+        expect(save_settings("build/s34/vanilla2.cfg", out, &err), "settings saved");
+        std::ifstream in("build/s34/vanilla2.cfg");
+        std::stringstream all; all << in.rdbuf();
+        expect(all.str().find("vanilla") == std::string::npos, "vanilla is not written any more");
     }
     // Purist: the additions are locked, the arcade's own options and the pause are not
     m.purist = true;
     Cmd locks[] = {Cmd::SaveState, Cmd::LoadState, Cmd::OneButton, Cmd::Vibration, Cmd::FrameRate, Cmd::Scanlines, Cmd::Pacing, Cmd::Scaling};
     for (Cmd c : locks) expect(locked(c, m), "locked in Purist: " + label_of(c));
-    Cmd frees[] = {Cmd::Resume, Cmd::Lives, Cmd::Bonus, Cmd::Difficulty, Cmd::Names, Cmd::Restart, Cmd::Keys, Cmd::Frame, Cmd::FullScreen, Cmd::ResetDisplay, Cmd::ResetGame, Cmd::Quit};
+    Cmd frees[] = {Cmd::Resume, Cmd::Lives, Cmd::Bonus, Cmd::Difficulty, Cmd::Names, Cmd::Restart, Cmd::Keys, Cmd::Frame, Cmd::FullScreen, Cmd::RestoreDefaults, Cmd::Quit};
     for (Cmd c : frees) expect(!locked(c, m), "still free in Purist: " + label_of(c));
     m.fps = 5;
     m.scanlines = true;
@@ -413,7 +420,7 @@ int main(int argc, char **argv) {
         std::fclose(f);
         Settings o;
         std::string pr2;
-        expect(load_settings(path, o, &pr2) && !o.purist && pr2.find("purist on") != std::string::npos && pr2.find("Reset to defaults") == std::string::npos && pr2.find("RESET TO DEFAULTS") != std::string::npos, "S34D: an old 'purist on' line is reported and ignored");
+        expect(load_settings(path, o, &pr2) && !o.purist && pr2.find("purist on") != std::string::npos && pr2.find("Reset to defaults") == std::string::npos && pr2.find("RESTORE DEFAULTS") != std::string::npos, "S34D: an old 'purist on' line is reported and ignored");
         std::string e2;
         expect(save_settings(path, o, &e2), "S34D: saved again");
         FILE *g2 = std::fopen(path.c_str(), "rb");

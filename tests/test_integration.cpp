@@ -57,7 +57,6 @@ int main(int argc, char **argv) {
     s.surround = 2;
     s.pad_symbols = 3;
     s.rules_readable = true; // T02i
-    s.vanilla = true;
     std::string err;
     CHECK(menu::save_settings(a, s, &err), "settings saved");
     const std::string text = slurp(a);
@@ -86,14 +85,14 @@ int main(int argc, char **argv) {
         kv[k] = line.substr(sp + 1);
     }
     CHECK(tidy && !dup && comments == 1, "settings file: one comment line, then one 'key value' line per setting, no blank lines, no repeated key");
-    CHECK(kv.size() == 29 && !kv.count("purist"), "settings file: 29 settings (every field of the Settings table; S34D: no purist key any more)");
+    CHECK(kv.size() == 28 && !kv.count("purist") && !kv.count("vanilla"), "settings file: 28 settings (every field of the Settings table; no purist or vanilla key any more)");
     menu::Settings t;
     std::string prob;
     CHECK(menu::load_settings(a, t, &prob) && prob.empty(), "settings read back with no problems");
     CHECK(menu::save_settings(b, t, &err) && slurp(a) == slurp(b), "read back and written again: identical bytes");
     CHECK(!t.purist && t.fps == 3 && t.scanlines && t.fill && t.smooth && !t.frame && t.help_pin && t.lives == 3 && t.bonus == 2 && !t.diff_normal && !t.names_normal &&
               t.vibration == 1 && !t.pause_focus && t.volume == 3 && t.mute && t.fullscreen && t.window_known && t.window_x == -300 && t.window_y == 40 && t.window_w == 448 && t.window_h == 576 && menu::window_reachable(t, -800, 0, 1000, 700) && !menu::window_reachable(t, 0, 0, 1920, 1080) && t.hints == 2 && !t.lightbar && !t.run_summary && t.crt_mask == 2 && t.glow == 1 && t.curve == 2 && t.surround == 2 &&
-              t.pad_symbols == 3 && t.rules_readable && t.vanilla,
+              t.pad_symbols == 3 && t.rules_readable,
           "every value survived the round trip");
     {
         std::ofstream f(dir + "/int_bad.cfg");
@@ -134,8 +133,7 @@ int main(int argc, char **argv) {
                {menu::Cmd::Scaling, "Scaling", true},
                {menu::Cmd::FullScreen, "FullScreen", false},
                {menu::Cmd::HelpPin, "HelpPin", false},
-               {menu::Cmd::ResetDisplay, "ResetDisplay", false},
-               {menu::Cmd::ResetGame, "ResetGame", false},
+               {menu::Cmd::RestoreDefaults, "RestoreDefaults", false},
                {menu::Cmd::Quit, "Quit", false},
                {menu::Cmd::Vibration, "Vibration", true},
                {menu::Cmd::PadSymbols, "PadSymbols", false},
@@ -152,7 +150,7 @@ int main(int argc, char **argv) {
                {menu::Cmd::LoadSlot, "LoadSlot", true},
                {menu::Cmd::Rules, "Rules", true},
                {menu::Cmd::WriteRules, "WriteRules", false}};
-    std::printf("PURIST TABLE (menu command: locked in the --purist test flag? The menu has no Purist item since S34E; the two RESET TO DEFAULTS items lock nothing)\n");
+    std::printf("PURIST TABLE (menu command: locked in the --purist test flag? The menu has no Purist item since S34E; RESTORE DEFAULTS locks nothing)\n");
     int locked_n = 0;
     for (const auto &e : tab) {
         const bool l = menu::locked(e.c, m);

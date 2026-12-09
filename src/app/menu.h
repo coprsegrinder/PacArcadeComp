@@ -36,8 +36,7 @@ enum class Cmd {
     Scaling,
     FullScreen,
     HelpPin,
-    ResetDisplay,
-    ResetGame,
+    RestoreDefaults, // the question page RESTORE DEFAULTS? > YES: every setting the menu keeps goes back to its standard value; no restart
     Quit,
     Vibration,
     PadSymbols,
@@ -54,7 +53,6 @@ enum class Cmd {
     LoadSlot,
     Rules,      // T02i: RULES ORIGINAL / READABLE
     CheatInvincible, // the INVINCIBLE test cheat (an assist; Esc > CHEATS)
-    Vanilla,    // VANILLA ON / OFF: nothing that changes how the game plays
     Volume,     // SOUND page: 0 to 100 % in tenths
     Mute,       // SOUND page
     WriteRules, // T02i: write the standard rules.cfg for modders
@@ -99,7 +97,6 @@ struct Model {
     bool cheat_invincible = false;              // the INVINCIBLE test cheat is on (session only)
     int volume = 10;                            // tenths (10 = the sound as the machine makes it)
     bool mute = false;
-    bool vanilla = false;                       // VANILLA: save states, rewind, cheats, rule mods and non-standard game settings are locked
     unsigned long long ach_mask = 0;            // X25: which achievements are unlocked (bit = achievements::Id)
     std::string slot_line[8];                   // X12: the eight save slots as the pickers show them (state::slot_line), "" = not filled in
     std::string bind_line[7];                   // S34A: one line per command for the help panel ("COIN  5"), from binding_lines()
@@ -126,7 +123,6 @@ struct Settings {
     int surround = 0;        // X44
     int pad_symbols = 0;     // S34C: 0 auto, 1 Xbox, 2 PS4, 3 PS5
     bool rules_readable = false; // T02i: key rules (original, readable)
-    bool vanilla = false;        // key vanilla (on, off)
     int volume = 10;             // key volume (0 to 100 %), kept in tenths
     bool mute = false;           // key mute (on, off)
     bool fullscreen = false;     // key fullscreen (on, off): as it was at the end of the last run
@@ -157,6 +153,7 @@ public:
         cur_[0] = 0;
     }
     void close() { open_ = false; }
+    void go_main() { page_ = 0; }   // back to the first page (after a question page was answered)
     Result key(Key k, const Model &m);
     void draw(const Gfx &g, uint32_t *out, const Model &m) const; // dims the picture (left 224 columns of out) and draws the menu on it
     // X04: the mouse. Coordinates are in the 224 x 288 picture (see window_to_picture). item_at: the row under the pointer (-1 = none) and whether the pointer is
@@ -173,7 +170,7 @@ public:
 private:
     bool open_ = false;
     int page_ = 0;
-    int cur_[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // one cursor per page (0-9)
+    int cur_[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // one cursor per page (0-11)
 };
 
 // X04: where a window pixel falls in the picture. dest = the rectangle (in window pixels) the content_w x content_h image is drawn into (display::Layout::dest).

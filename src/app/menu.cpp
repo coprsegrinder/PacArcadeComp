@@ -22,11 +22,10 @@ static const Item kMain[] = {{"RESUME", Cmd::Resume, -1},        {"SAVE STATE F2
                              {"GAME OPTIONS", Cmd::None, 1},     {"CONTROLS", Cmd::None, 2},           {"DISPLAY", Cmd::None, 3},
                              {"ACHIEVEMENTS", Cmd::None, 7}, {"CHEATS", Cmd::None, 8},
                              {"SOUND", Cmd::None, 9},
-                             {"VANILLA", Cmd::Vanilla, -1},
-                             {"RESTART GAME", Cmd::Restart, -1}, {"QUIT GAME", Cmd::Quit, -1}};
+                             {"RESTART GAME", Cmd::Restart, -1}, {"RESTORE DEFAULTS", Cmd::None, 10}, {"QUIT GAME", Cmd::None, 11}};
 static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd::Bonus, -1},        {"DIFFICULTY", Cmd::Difficulty, -1},
                              {"GHOST NAMES", Cmd::Names, -1}, {"APPLY - RESTART", Cmd::Restart, -1}, {"RULES", Cmd::Rules, -1},
-                             {"WRITE RULES FILE", Cmd::WriteRules, -1}, {"RESET TO DEFAULTS", Cmd::ResetGame, -1}, {"BACK", Cmd::None, -1}};
+                             {"WRITE RULES FILE", Cmd::WriteRules, -1}, {"BACK", Cmd::None, -1}};
 static const Item kCheats[] = {{"INVINCIBLE", Cmd::CheatInvincible, -1}, {"BACK", Cmd::None, -1}};   // page 8: cheats (not part of the game options; session only)
 static const Item kSound[] = {{"VOLUME", Cmd::Volume, -1}, {"MUTE", Cmd::Mute, -1}, {"BACK", Cmd::None, -1}};   // page 9
 static const Item kControls[] = {{"BINDINGS", Cmd::Bindings, -1},
@@ -53,8 +52,9 @@ static const Item kDisplay[] = {{"FRAME RATE", Cmd::FrameRate, -1},
                                 {"GLOW", Cmd::Glow, -1},
                                 {"CURVE", Cmd::Curve, -1},
                                 {"SURROUND", Cmd::Surround, -1},
-                                {"RESET TO DEFAULTS", Cmd::ResetDisplay, -1},
                                 {"BACK", Cmd::None, -1}};
+static const Item kRestore[] = {{"NO", Cmd::None, -1}, {"YES", Cmd::RestoreDefaults, -1}};   // page 10: the question (the safe answer first)
+static const Item kQuit[] = {{"NO", Cmd::None, -1}, {"YES", Cmd::Quit, -1}};                  // page 11: really quit?
 static const Item kSaveSlots[] = {{"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1},
                                   {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"BACK", Cmd::None, -1}};
 static const Item kLoadSlots[] = {{"", Cmd::LoadSlot, -1}, {"", Cmd::LoadSlot, -1}, {"", Cmd::LoadSlot, -1}, {"", Cmd::LoadSlot, -1}, {"", Cmd::LoadSlot, -1},
@@ -75,6 +75,8 @@ static const Item *items_of(int page, int *n) {
     case 7: return ach_items(n);
     case 8: *n = (int)(sizeof kCheats / sizeof *kCheats); return kCheats;
     case 9: *n = (int)(sizeof kSound / sizeof *kSound); return kSound;
+    case 10: *n = (int)(sizeof kRestore / sizeof *kRestore); return kRestore;
+    case 11: *n = (int)(sizeof kQuit / sizeof *kQuit); return kQuit;
     case 4: *n = (int)(sizeof kSaveSlots / sizeof *kSaveSlots); return kSaveSlots;
     case 5: *n = (int)(sizeof kLoadSlots / sizeof *kLoadSlots); return kLoadSlots;
     case 1: *n = (int)(sizeof kGame / sizeof *kGame); return kGame;
@@ -83,22 +85,16 @@ static const Item *items_of(int page, int *n) {
     default: *n = (int)(sizeof kMain / sizeof *kMain); return kMain;
     }
 }
-static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "DISPLAY", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND"};
+static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "DISPLAY", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND", "RESTORE DEFAULTS?", "QUIT GAME?"};
 
-// VANILLA locks everything that changes how the game plays. The player's own choices stay saved and come back when it is switched off.
-static bool locked_by_vanilla(Cmd c) {
-    return c == Cmd::SaveState || c == Cmd::LoadState || c == Cmd::SaveSlot || c == Cmd::LoadSlot || c == Cmd::CheatInvincible || c == Cmd::Lives || c == Cmd::Bonus ||
-           c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::Rules || c == Cmd::ResetGame;
-}
 bool locked(Cmd c, const Model &m) {
-    if (m.vanilla && locked_by_vanilla(c)) return true;
     if (!m.purist) return false;
     return c == Cmd::SaveState || c == Cmd::LoadState || c == Cmd::SaveSlot || c == Cmd::LoadSlot || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::FocusPause ||
            c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve || c == Cmd::CrtLook ||
            c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Scaling || c == Cmd::Rules || c == Cmd::CheatInvincible;
 }
 std::string label_of(Cmd c) {
-    for (int p = 0; p < 10; ++p) {
+    for (int p = 0; p < 12; ++p) {
         int n;
         const Item *it = items_of(p, &n);
         for (int i = 0; i < n; ++i)
@@ -119,7 +115,6 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Difficulty: return m.diff_normal ? "NORMAL" : "HARD";
     case Cmd::Names: return m.names_normal ? "NORMAL" : "ALTERNATE";
     case Cmd::CheatInvincible: return onoff(m.cheat_invincible && !m.purist);
-    case Cmd::Vanilla: return onoff(m.vanilla);
     case Cmd::Volume: return std::to_string(m.volume * 10) + " PCT";
     case Cmd::Mute: return onoff(m.mute);
     case Cmd::Rules: return m.purist ? "ORIGINAL" : m.rules_file ? "FILE" : m.rules_readable ? "READABLE" : "ORIGINAL";
@@ -153,7 +148,7 @@ static bool is_choice(Cmd c) {
     return c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
            c == Cmd::FocusPause || c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve ||
            c == Cmd::CrtLook || c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Frame || c == Cmd::Scaling ||
-           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Vanilla || c == Cmd::Volume || c == Cmd::Mute;
+           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute;
 }
 // The menu box as Menu::draw() puts it (keep these numbers in step with draw()).
 static int row_h(int n) { return n > 16 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 15 rows; they get one pixel less so that the box fits the 288-line picture
@@ -358,6 +353,7 @@ void Menu::draw(const Gfx &g, uint32_t *out, const Model &m) const {
     else if (!m.assist.empty()) text(g, out, bx + 8, fy, ("ASSISTED " + m.assist).substr(0, 24).c_str(), 0xFF8040); // X03
     else if (m.ach_blocked) text(g, out, bx + 8, fy, "NO ACHIEVEMENTS: OPTIONS", 0xFF8040); // S34E
     else if (page_ == 3 && it[cur_[3]].cmd == Cmd::FrameRate) text(g, out, bx + 8, fy, "GAME SPEED NEVER CHANGES", 0x00FFFF);
+    else if (page_ == 10) text(g, out, bx + 8, fy, "KEYS, SCORES, SAVES KEPT", 0x00FFFF);
     else text(g, out, bx + 8, fy, page_ == 0 ? "ESC RESUMES" : "ESC GOES BACK", 0x909090);
     if (hints_are_pad(m)) { // X08: the hints follow the hand: pad pictures ...
         int hx = bx + 8;
@@ -789,7 +785,7 @@ bool load_settings(const std::string &path, Settings &s, std::string *problems) 
         std::istringstream ss(line);
         std::string k, v;
         ss >> k >> v;
-        if (k == "purist") { if (problems) *problems += "  ignored: " + line + "   (there is no Purist setting any more: use RESET TO DEFAULTS on the DISPLAY or GAME OPTIONS page)\n"; }
+        if (k == "purist") { if (problems) *problems += "  ignored: " + line + "   (there is no Purist setting any more: use RESTORE DEFAULTS on the first page)\n"; }
         else if (k == "overlay" || k == "hdr" || k == "hdr_intensity") { /* removed before 2.1.0 was released (overlay, HDR): an old file may still have the line; it is ignored without a message */ }
         else if (k == "frame_rate") s.fps = v == "30" ? 0 : v == "75" ? 2 : v == "100" ? 3 : v == "120" ? 4 : v == "144" ? 5 : v == "unlocked" ? 6 : 1;
         else if (k == "scanlines") s.scanlines = b(v);
@@ -816,7 +812,7 @@ bool load_settings(const std::string &path, Settings &s, std::string *problems) 
         else if (k == "difficulty") s.diff_normal = v != "hard";
         else if (k == "ghost_names") s.names_normal = v != "alternate";
         else if (k == "rules") s.rules_readable = v == "readable";
-        else if (k == "vanilla") s.vanilla = b(v);
+        else if (k == "vanilla") { /* removed: the Vanilla switch is gone; an old file may still have the line and it is ignored */ }
         else if (k == "volume") {
             const int x = std::atoi(v.c_str());
             if (!v.empty() && x >= 0 && x <= 100 && (x > 0 || v == "0")) s.volume = (x + 5) / 10;
@@ -874,7 +870,6 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
     std::fprintf(f, "glow %s\n", s.glow == 1 ? "light" : s.glow == 2 ? "strong" : "off");                  // X41
     std::fprintf(f, "crt_mask %s\n", s.crt_mask == 1 ? "light" : s.crt_mask == 2 ? "strong" : "off");      // X40
     std::fprintf(f, "rules %s\n", s.rules_readable ? "readable" : "original");                              // T02i
-    std::fprintf(f, "vanilla %s\n", s.vanilla ? "on" : "off");
     std::fprintf(f, "volume %d\n", s.volume * 10);
     std::fprintf(f, "mute %s\n", s.mute ? "on" : "off");
     std::fprintf(f, "fullscreen %s\n", s.fullscreen ? "on" : "off");
