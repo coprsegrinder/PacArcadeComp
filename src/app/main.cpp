@@ -959,7 +959,7 @@ int main(int argc, char **argv) {
             (purist          ? "off (Purist)"
              : vib_pref == 0 ? "off"
              : vib_pref == 1 ? "light"
-                             : "full"));
+                             : "heavy"));
     };
     auto rumble_send = [&](const haptics::Out &out) {
         if (!pad || !pad_rumble) return;
@@ -1947,7 +1947,7 @@ int main(int argc, char **argv) {
             vib_pref = (vib_pref + (delta < 0 ? 2 : 1)) % 3;
             persist();
             hx.set_level(purist ? 0 : vib_pref);
-            say(std::string("Controls: vibration ") + (vib_pref == 0 ? "off" : vib_pref == 1 ? "light" : "full"));
+            say(std::string("Controls: vibration ") + (vib_pref == 0 ? "off" : vib_pref == 1 ? "light" : "heavy"));
             if (hx.level() && pad && pad_rumble) {
                 hx.preview();
                 rumble_send(hx.current(haptics::profile_of(pad_kind), pad_trig_rumble));

@@ -14,7 +14,7 @@
 | bonus | 10000, 15000, 20000, none | GAME OPTIONS > BONUS LIFE | no (the arcade DIP setting) | GAME OPTIONS > RESET TO DEFAULTS (restarts the game) |
 | difficulty | normal, hard | GAME OPTIONS > DIFFICULTY | no (the arcade DIP setting) | GAME OPTIONS > RESET TO DEFAULTS (restarts the game) |
 | ghost_names | normal, alternate | GAME OPTIONS > GHOST NAMES | no (the arcade DIP setting) | GAME OPTIONS > RESET TO DEFAULTS (restarts the game) |
-| vibration | off, light, full | CONTROLS > VIBRATION | yes | neither (CONTROLS page: kept) |
+| vibration | off, light, heavy (an old "full" still loads as heavy) | CONTROLS > VIBRATION | yes | neither (CONTROLS page: kept) |
 | volume | 0 to 100 (steps of 10) | SOUND > VOLUME | yes | neither |
 | mute | on, off | SOUND > MUTE | yes | neither |
 | fullscreen | on, off | DISPLAY > FULL SCREEN F11 | yes | neither |

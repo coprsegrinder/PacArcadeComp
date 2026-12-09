@@ -125,7 +125,7 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Rules: return m.purist ? "ORIGINAL" : m.rules_file ? "FILE" : m.rules_readable ? "READABLE" : "ORIGINAL";
     case Cmd::OneButton: return onoff(m.one_button && !m.purist);
     case Cmd::PadSymbols: return m.pad_symbols == 1 ? "XBOX" : m.pad_symbols == 2 ? "PS4" : m.pad_symbols == 3 ? "PS5" : "AUTO";
-    case Cmd::Vibration: return m.purist || m.vibration == 0 ? "OFF" : m.vibration == 1 ? "LIGHT" : "FULL";
+    case Cmd::Vibration: return m.purist || m.vibration == 0 ? "OFF" : m.vibration == 1 ? "LIGHT" : "HEAVY";
     case Cmd::FocusPause: return onoff(m.pause_focus && !m.purist);
     case Cmd::Lightbar: return onoff(m.lightbar && !m.purist);
     case Cmd::RunSummary: return onoff(m.run_summary && !m.purist);
@@ -859,7 +859,7 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
                  s.help_pin ? "on" : "off", lv[s.lives & 3], bn[s.bonus & 3], s.diff_normal ? "normal" : "hard", s.names_normal ? "normal" : "alternate",
                  s.vibration == 0   ? "off"
                  : s.vibration == 1 ? "light"
-                                    : "full",
+                                    : "heavy",
                  s.pad_symbols == 1   ? "xbox"
                  : s.pad_symbols == 2 ? "ps4"
                  : s.pad_symbols == 3 ? "ps5"

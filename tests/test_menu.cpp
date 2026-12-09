@@ -193,7 +193,7 @@ int main(int argc, char **argv) {
         v.vibration = 1;
         expect(value_text(Cmd::Vibration, v) == "LIGHT", "S34R: vibration light");
         v.vibration = 2;
-        expect(value_text(Cmd::Vibration, v) == "FULL", "S34R: vibration full");
+        expect(value_text(Cmd::Vibration, v) == "HEAVY", "S34R: vibration heavy");
         Menu mv;
         mv.open();
         for (int i = 0; i < 4; ++i) mv.key(Key::Down, v);
