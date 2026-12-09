@@ -5,6 +5,8 @@ Usage: python3 tests/rom_map.py COVERAGE_REPLAY COVERAGE_PLAYER OUT.md      (exi
 Definitions: an entry point = the reset/interrupt/RST vectors, every call target, every entry of a jump table (RST 20h). A routine = the instructions
 from one entry point up to the next entry point (in address order) inside the code blocks. Callers = routines containing a call to it (or the jump table)."""
 import re, sys, collections
+import need_disasm
+need_disasm.ensure()
 
 def addr_of(name):
     m = re.search(r'(?:\bl|\bsub_)([0-9a-f]{4})h\b', name) or re.search(r'\b0([0-9a-f]{4})h\b', name)

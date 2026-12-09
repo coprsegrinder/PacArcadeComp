@@ -4,6 +4,8 @@ docs/notes/rom_unreached.md (addresses and words only, no ROM bytes). Exit 1 if 
 instruction (a stale line), or two reason ranges overlap.
 Usage: python3 tests/rom_unreached.py OUT.md COVERAGE_FILE..."""
 import re, sys, bisect, collections
+import need_disasm
+need_disasm.ensure()
 
 def load_cov(path):
     s = set()
