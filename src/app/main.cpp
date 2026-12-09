@@ -1988,7 +1988,6 @@ int main(int argc, char **argv) {
             say(std::string("Settings: every setting of the menu is back to its standard value (display, controls, sound, game options); the game was not restarted (the game options apply from the next game); keys, buttons, window size and place, high score, records, achievements and save slots were not changed") +
                 (rules::user_tuning().active ? "; a rules file (rules.cfg) is still in use, so the readable rules still run (remove the file to go back to the original rules)" : ""));
             mn.go_main();
-            mn.note = "DEFAULTS RESTORED";
             break;
         }
         case Cmd::Locked:
