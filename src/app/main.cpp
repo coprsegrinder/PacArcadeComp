@@ -1609,6 +1609,14 @@ int main(int argc, char **argv) {
             rewind.clear();
             applied_dip = dip_effective();
             in.set_dip(applied_dip);
+            // the power-on tests (RAM, ROM and the test screens) run without being shown: the machine goes on to the attract screen (4E00 = 1; 0 = power-on) before the picture is made
+            int boot_frames = 0;
+            while (boot_frames < 2400 && m.bus.read(0x4E00) != 1) {
+                m.run_frame();
+                if (extras) keeper.after_tick(m);
+                ++boot_frames;
+            }
+            if (extras) (void)keeper.take_message();
             paused = false;
             rewinding = false;
             force_redraw = true;
@@ -1621,7 +1629,7 @@ int main(int argc, char **argv) {
             summary_until = 0;
             lbd.discontinuity(true);
             rumble_stop();
-            say("Game: restarted (" + why + "), DIP switches now " + [&] {
+            say("Game: restarted (" + why + ", " + std::to_string(boot_frames) + " power-on frames skipped), DIP switches now " + [&] {
                 char b[8];
                 std::snprintf(b, sizeof b, "%02X", applied_dip.to_byte());
                 return std::string(b);
