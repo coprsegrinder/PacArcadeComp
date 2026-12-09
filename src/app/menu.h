@@ -55,6 +55,8 @@ enum class Cmd {
     Rules,      // T02i: RULES ORIGINAL / READABLE
     CheatInvincible, // the INVINCIBLE test cheat (an assist; Esc > CHEATS)
     Vanilla,    // VANILLA ON / OFF: nothing that changes how the game plays
+    Volume,     // SOUND page: 0 to 100 % in tenths
+    Mute,       // SOUND page
     WriteRules, // T02i: write the standard rules.cfg for modders
     Locked
 };
@@ -95,6 +97,8 @@ struct Model {
     std::string pad_name[5];                    // S34B: pad button for MENU, PAUSE, SAVE, LOAD, REWIND ("" = none), from binding_lines()
     int ach_have[24] = {0}, ach_need[24] = {0}; // X29: progress of the achievements that have a count (need 0 = none), in the game that is running
     bool cheat_invincible = false;              // the INVINCIBLE test cheat is on (session only)
+    int volume = 10;                            // tenths (10 = the sound as the machine makes it)
+    bool mute = false;
     bool vanilla = false;                       // VANILLA: save states, rewind, cheats, rule mods and non-standard game settings are locked
     unsigned long long ach_mask = 0;            // X25: which achievements are unlocked (bit = achievements::Id)
     std::string slot_line[8];                   // X12: the eight save slots as the pickers show them (state::slot_line), "" = not filled in
@@ -123,6 +127,8 @@ struct Settings {
     int pad_symbols = 0;     // S34C: 0 auto, 1 Xbox, 2 PS4, 3 PS5
     bool rules_readable = false; // T02i: key rules (original, readable)
     bool vanilla = false;        // key vanilla (on, off)
+    int volume = 10;             // key volume (0 to 100 %), kept in tenths
+    bool mute = false;           // key mute (on, off)
 };
 bool load_settings(const std::string &path, Settings &s, std::string *problems); // false if there is no file
 bool save_settings(const std::string &path, const Settings &s, std::string *error);
@@ -159,7 +165,7 @@ public:
 private:
     bool open_ = false;
     int page_ = 0;
-    int cur_[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; // one cursor per page (0-8)
+    int cur_[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // one cursor per page (0-9)
 };
 
 // X04: where a window pixel falls in the picture. dest = the rectangle (in window pixels) the content_w x content_h image is drawn into (display::Layout::dest).

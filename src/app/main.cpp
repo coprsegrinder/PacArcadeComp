@@ -639,6 +639,7 @@ int main(int argc, char **argv) {
     static AudioStats astats;
     struct AudioCtx {
         std::atomic<bool> playing{false};
+        std::atomic<int> gain{256}; // 256 = unchanged; the menu's VOLUME and MUTE
         std::vector<int16_t> capture;
         size_t capture_max = 0;
     } actx;
@@ -664,6 +665,8 @@ int main(int argc, char **argv) {
             astats.missing_samples += n - got;
             std::memset(out + got, 0, (n - got) * 2);
         }
+        if (const int g = c->gain.load(); g != 256)
+            for (size_t i = 0; i < got; ++i) out[i] = (int16_t)((out[i] * g) / 256);
         if (c->capture_max && c->capture.size() + n <= c->capture_max) c->capture.insert(c->capture.end(), out, out + n);
     };
     if (!o.no_audio) {
@@ -887,6 +890,10 @@ int main(int argc, char **argv) {
     long lb_sends = 0;         // X09: the pad's light bar
     int hints_pref = st.hints; // X08: 0 auto, 1 keyboard, 2 pad
     bool pause_focus_pref = st.pause_focus, focus_paused = false;
+    int volume_pref = st.volume; // tenths
+    bool mute_pref = st.mute;
+    auto apply_volume = [&]() { actx.gain = mute_pref ? 0 : 256 * volume_pref * volume_pref / 100; }; // squared: the steps sound about even
+    apply_volume();
     Uint32 focus_gained_ms = 0; // X06: pause when the window loses focus; the game stays paused until a key is pressed
     state::RewindBuffer rewind(60 * 30);
     std::vector<uint8_t> scratch_state;
@@ -1502,6 +1509,8 @@ int main(int argc, char **argv) {
         model.help_pin = help_pin;
         model.vibration = vib_pref;
         model.pause_focus = pause_focus_pref;
+        model.volume = volume_pref;
+        model.mute = mute_pref;
         model.pad_symbols = pad_symbols;
         if (mn.is_open() && mn.page() >= 4) refresh_slots(); // X12: the picker shows what the files say now
         for (int i = 0; i < state::kSlots; ++i) model.slot_line[i] = state::slot_line(i + 1, slot_nfo[i + 1]);
@@ -1546,6 +1555,8 @@ int main(int argc, char **argv) {
         x.help_pin = help_pin;
         x.vibration = vib_pref;
         x.pause_focus = pause_focus_pref;
+        x.volume = volume_pref;
+        x.mute = mute_pref;
         x.hints = hints_pref;
         x.lightbar = lightbar_pref;
         x.run_summary = summary_pref;
@@ -1884,6 +1895,18 @@ int main(int argc, char **argv) {
             hints_pref = (hints_pref + 1) % 3;
             persist();
             say(std::string("Controls: button pictures ") + (hints_pref == 1 ? "always keyboard" : hints_pref == 2 ? "always pad" : "follow the last device used"));
+            break;
+        case Cmd::Volume: // stops at both ends
+            volume_pref = std::max(0, std::min(10, volume_pref + (delta < 0 ? -1 : 1)));
+            apply_volume();
+            persist();
+            say("Sound: volume " + std::to_string(volume_pref * 10) + " %");
+            break;
+        case Cmd::Mute:
+            mute_pref = !mute_pref;
+            apply_volume();
+            persist();
+            say(std::string("Sound: mute ") + (mute_pref ? "on" : "off"));
             break;
         case Cmd::FocusPause:
             pause_focus_pref = !pause_focus_pref;

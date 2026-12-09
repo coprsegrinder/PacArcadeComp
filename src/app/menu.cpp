@@ -21,12 +21,14 @@ struct Item {
 static const Item kMain[] = {{"RESUME", Cmd::Resume, -1},        {"SAVE STATE F2", Cmd::SaveState, 4}, {"LOAD STATE F4", Cmd::LoadState, 5},
                              {"GAME OPTIONS", Cmd::None, 1},     {"CONTROLS", Cmd::None, 2},           {"DISPLAY", Cmd::None, 3},
                              {"ACHIEVEMENTS", Cmd::None, 7}, {"CHEATS", Cmd::None, 8},
+                             {"SOUND", Cmd::None, 9},
                              {"VANILLA", Cmd::Vanilla, -1},
                              {"RESTART GAME", Cmd::Restart, -1}, {"QUIT GAME", Cmd::Quit, -1}};
 static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd::Bonus, -1},        {"DIFFICULTY", Cmd::Difficulty, -1},
                              {"GHOST NAMES", Cmd::Names, -1}, {"APPLY - RESTART", Cmd::Restart, -1}, {"RULES", Cmd::Rules, -1},
                              {"WRITE RULES FILE", Cmd::WriteRules, -1}, {"RESET TO DEFAULTS", Cmd::ResetGame, -1}, {"BACK", Cmd::None, -1}};
 static const Item kCheats[] = {{"INVINCIBLE", Cmd::CheatInvincible, -1}, {"BACK", Cmd::None, -1}};   // page 8: cheats (not part of the game options; session only)
+static const Item kSound[] = {{"VOLUME", Cmd::Volume, -1}, {"MUTE", Cmd::Mute, -1}, {"BACK", Cmd::None, -1}};   // page 9
 static const Item kControls[] = {{"BINDINGS", Cmd::Bindings, -1},
                                  {"CHANGE KEYS F9", Cmd::Keys, -1},
                                  {"CHANGE PAD F10", Cmd::Pad, -1},
@@ -72,6 +74,7 @@ static const Item *items_of(int page, int *n) {
     switch (page) {
     case 7: return ach_items(n);
     case 8: *n = (int)(sizeof kCheats / sizeof *kCheats); return kCheats;
+    case 9: *n = (int)(sizeof kSound / sizeof *kSound); return kSound;
     case 4: *n = (int)(sizeof kSaveSlots / sizeof *kSaveSlots); return kSaveSlots;
     case 5: *n = (int)(sizeof kLoadSlots / sizeof *kLoadSlots); return kLoadSlots;
     case 1: *n = (int)(sizeof kGame / sizeof *kGame); return kGame;
@@ -80,7 +83,7 @@ static const Item *items_of(int page, int *n) {
     default: *n = (int)(sizeof kMain / sizeof *kMain); return kMain;
     }
 }
-static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "DISPLAY", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS"};
+static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "DISPLAY", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND"};
 
 // VANILLA locks everything that changes how the game plays. The player's own choices stay saved and come back when it is switched off.
 static bool locked_by_vanilla(Cmd c) {
@@ -95,7 +98,7 @@ bool locked(Cmd c, const Model &m) {
            c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Scaling || c == Cmd::Rules || c == Cmd::CheatInvincible;
 }
 std::string label_of(Cmd c) {
-    for (int p = 0; p < 9; ++p) {
+    for (int p = 0; p < 10; ++p) {
         int n;
         const Item *it = items_of(p, &n);
         for (int i = 0; i < n; ++i)
@@ -117,6 +120,8 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Names: return m.names_normal ? "NORMAL" : "ALTERNATE";
     case Cmd::CheatInvincible: return onoff(m.cheat_invincible && !m.purist);
     case Cmd::Vanilla: return onoff(m.vanilla);
+    case Cmd::Volume: return std::to_string(m.volume * 10) + " PCT";
+    case Cmd::Mute: return onoff(m.mute);
     case Cmd::Rules: return m.purist ? "ORIGINAL" : m.rules_file ? "FILE" : m.rules_readable ? "READABLE" : "ORIGINAL";
     case Cmd::OneButton: return onoff(m.one_button && !m.purist);
     case Cmd::PadSymbols: return m.pad_symbols == 1 ? "XBOX" : m.pad_symbols == 2 ? "PS4" : m.pad_symbols == 3 ? "PS5" : "AUTO";
@@ -148,7 +153,7 @@ static bool is_choice(Cmd c) {
     return c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
            c == Cmd::FocusPause || c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve ||
            c == Cmd::CrtLook || c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Frame || c == Cmd::Scaling ||
-           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Vanilla;
+           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Vanilla || c == Cmd::Volume || c == Cmd::Mute;
 }
 // The menu box as Menu::draw() puts it (keep these numbers in step with draw()).
 static int row_h(int n) { return n > 16 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 15 rows; they get one pixel less so that the box fits the 288-line picture
@@ -812,6 +817,10 @@ bool load_settings(const std::string &path, Settings &s, std::string *problems) 
         else if (k == "ghost_names") s.names_normal = v != "alternate";
         else if (k == "rules") s.rules_readable = v == "readable";
         else if (k == "vanilla") s.vanilla = b(v);
+        else if (k == "volume") {
+            const int x = std::atoi(v.c_str());
+            if (!v.empty() && x >= 0 && x <= 100 && (x > 0 || v == "0")) s.volume = (x + 5) / 10;
+        } else if (k == "mute") s.mute = b(v);
         else if (problems) *problems += "  ignored: " + line + "\n";
     }
     return true;
@@ -858,6 +867,8 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
     std::fprintf(f, "crt_mask %s\n", s.crt_mask == 1 ? "light" : s.crt_mask == 2 ? "strong" : "off");      // X40
     std::fprintf(f, "rules %s\n", s.rules_readable ? "readable" : "original");                              // T02i
     std::fprintf(f, "vanilla %s\n", s.vanilla ? "on" : "off");
+    std::fprintf(f, "volume %d\n", s.volume * 10);
+    std::fprintf(f, "mute %s\n", s.mute ? "on" : "off");
     std::fclose(f);
     std::remove(path.c_str());
     if (std::rename(tmp.c_str(), path.c_str()) != 0) {

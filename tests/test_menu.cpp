@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     // navigation: main page items in order, Down wraps, Enter on GAME OPTIONS opens page 1, Back returns, Back on the main page resumes
     expect(mn.page() == 0 && mn.cursor() == 0, "opens on the first item of the main page");
     expect(mn.key(Key::Enter, m).cmd == Cmd::Resume, "Enter on RESUME resumes");
-    expect(mn.key(Key::Up, m).cmd == Cmd::None && mn.cursor() == 10, "Up from the first item wraps to the last (QUIT GAME)");
+    expect(mn.key(Key::Up, m).cmd == Cmd::None && mn.cursor() == 11, "Up from the first item wraps to the last (QUIT GAME)");
     expect(mn.key(Key::Enter, m).cmd == Cmd::Quit, "Enter on QUIT GAME quits");
     mn.key(Key::Down, m);
     for (int i = 0; i < 3; ++i) mn.key(Key::Down, m);
@@ -635,7 +635,20 @@ int main(int argc, char **argv) {
         bool any = false;
         for (const std::string &l : rm.visible_lines(v)) if (l == "RECORDS") any = true;
         expect(!any, "the main page has no RECORDS item");
-        expect(rm.visible_lines(v).size() == 11, "the main page has eleven rows");
+        expect(rm.visible_lines(v).size() == 12, "the main page has twelve rows");
+        {
+            Menu so;
+            so.open();
+            for (int i = 0; i < 8; ++i) so.key(Key::Down, v);
+            expect(so.key(Key::Enter, v).cmd == Cmd::None && so.page() == 9, "SOUND opens its page");
+            expect(so.visible_lines(v)[0].find("VOLUME") == 0 && so.visible_lines(v)[0].find("100 PCT") != std::string::npos, "volume shows 100 by default");
+            const Result down = so.key(Key::Left, v);
+            expect(down.cmd == Cmd::Volume && down.delta == -1, "Left lowers the volume");
+            so.key(Key::Down, v);
+            expect(so.key(Key::Enter, v).cmd == Cmd::Mute, "Enter on MUTE");
+            so.key(Key::Down, v);
+            expect(so.key(Key::Enter, v).cmd == Cmd::None && so.page() == 0, "BACK leaves the SOUND page");
+        }
     }
     // X25: ACHIEVEMENTS page
     {

@@ -59,7 +59,7 @@ The release folder also contains `REPORT-A-PROBLEM.bat`: start the game with it 
 **Controls (Esc > CONTROLS)**
 - Remap every key; use Xbox, PlayStation 4 and PlayStation 5 pads with matching button pictures; vibration; lightbar colours on PlayStation pads (yellow while playing, red near a ghost, blue when ghosts are blue).
 - Pad buttons for menu, pause, save, load and rewind; the program shows keyboard or pad hints depending on what you used last.
-- Mouse works in all menus. Pause when the window loses focus or the controller is pulled out.
+- Mouse works in all menus. Pause when the window loses focus or the controller is pulled out. Volume and mute (Esc > SOUND).
 
 **Modding**
 - Esc > GAME OPTIONS > **RULES**: ORIGINAL (the arcade program's own routines, the standard) or READABLE (the same rules written as C++, proved frame-for-frame identical).
