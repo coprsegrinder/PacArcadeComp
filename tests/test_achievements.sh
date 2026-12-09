@@ -39,7 +39,7 @@ chk "the pop-up was seen on the picture" "$FOUND" yes
 build/app/pacman-port --no-audio --scale 2 --config $D/w/controls.cfg --hiscore $D/w/hs.txt --report $D/w/r2.txt --ticks 10000000 >/dev/null 2>&1 &
 P=$!; sleep 6; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 0.5
 k() { xdotool key $1; sleep ${2:-0.3}; }
-k Escape 0.8; for i in 1 2 3 4 5 6 7; do k Down 0.25; done; k Return 0.6; import -window $W $D/w/list.png 2>/dev/null
+k Escape 0.8; for i in 1 2 3 4 5 6 7 8; do k Down 0.25; done; k Return 0.6; import -window $W $D/w/list.png 2>/dev/null
 for i in 1 2 3 4 5 6 7 8 9 10 11; do k Down 0.2; done; k Up 0.3; import -window $W $D/w/list_scrolled.png 2>/dev/null
 kill $P 2>/dev/null; wait $P 2>/dev/null; sleep 1
 chk "the second start loaded the file" "$(grep -a -c 'Achievements: loaded .* (1 unlocked)' $D/w/r2.txt)" 1

@@ -18,17 +18,17 @@ attempt() {      # one run of the window part: returns after the program was kil
   build/app/pacman-port --no-audio --scale 2 --config $D/w/c.cfg --report $D/w/r.txt --hiscore $D/w/hs.txt --ticks 10000000 >/dev/null 2>&1 &
   P=$!; sleep 7; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 0.5
   hold 5 1.5; hold 1 0.5; sleep 12; xdotool keydown Left; sleep 4; xdotool keyup Left; sleep 0.3
-  # Esc > SAVE STATE (main page row 1) > Enter > slot 3 (two Down) > Enter
-  k Escape 0.8; k Down; k Return 0.5; k Down; k Down; k Return 0.6
+  # Esc > SAVE STATE (main page row 2; NEW GAME is row 1) > Enter > slot 3 (two Down) > Enter
+  k Escape 0.8; k Down; k Down; k Return 0.5; k Down; k Down; k Return 0.6
   import -window $W $D/w/picker_save.png 2>/dev/null
   k Escape; k Escape 0.8
   xdotool keydown Right; sleep 3; xdotool keyup Right; sleep 0.3
   # Esc > LOAD STATE (row 2) > slot 3
-  k Escape 0.8; k Down; k Down; k Return 0.5
+  k Escape 0.8; k Down; k Down; k Down; k Return 0.5
   import -window $W $D/w/picker_load.png 2>/dev/null
   k Down; k Down; k Return 1.0
   # the empty slot 5: Esc > LOAD STATE > Down x4 > Enter: stays open
-  k Escape 0.8; k Down; k Down; k Return 0.5; k Down; k Down; k Down; k Down; k Return 0.6
+  k Escape 0.8; k Down; k Down; k Down; k Return 0.5; k Down; k Down; k Down; k Down; k Return 0.6
   import -window $W $D/w/empty.png 2>/dev/null
   eval $(xdotool getwindowgeometry --shell $W); W_EMPTY=$WIDTH      # the window is 352 picture columns wide only while the menu is open (key panel)
   k Escape; k Escape 0.8
@@ -57,12 +57,12 @@ chk "F4 loaded slot 1" "$(grep -c 'State: slot 1 loaded' $R)" 1
 # the old quicksave.sav (no header) is read as slot 1
 tail -c +21 $D/w/quicksave.sav > $D/w/old.bin; cp $D/w/old.bin $D/w/quicksave.sav; rm -f $D/w/slot3.sav
 build/app/pacman-port --no-audio --scale 2 --config $D/w/c.cfg --report $D/w/r2.txt --hiscore $D/w/hs.txt --ticks 10000000 >/dev/null 2>&1 &
-P=$!; sleep 6; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 0.5; k F4 1; k Escape 0.8; k Down; k Down; k Return 0.5; import -window $W $D/w/picker_old.png 2>/dev/null
+P=$!; sleep 6; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 0.5; k F4 1; k Escape 0.8; k Down; k Down; k Down; k Return 0.5; import -window $W $D/w/picker_old.png 2>/dev/null
 kill $P 2>/dev/null; wait $P 2>/dev/null; sleep 1
 chk "the old headerless quicksave.sav loads with F4" "$(grep -c 'State: slot 1 loaded (OLD SAVE' $D/w/r2.txt)" 1
 # Purist: the picker is locked
 build/app/pacman-port --no-audio --scale 2 --purist --config $D/w/c.cfg --report $D/w/r3.txt --hiscore $D/w/hs.txt --ticks 10000000 >/dev/null 2>&1 &
-P=$!; sleep 5; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 0.5; k Escape 0.8; k Down; k Return 0.5; T_P=$(xdotool getwindowname $W); k F2 0.5; k F4 0.5
+P=$!; sleep 5; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 0.5; k Escape 0.8; k Down; k Down; k Return 0.5; T_P=$(xdotool getwindowname $W); k F2 0.5; k F4 0.5
 kill $P 2>/dev/null; wait $P 2>/dev/null; sleep 1
 chk "Purist: no slot activity at all" "$(grep -c 'State: slot' $D/w/r3.txt)" 0
 [ $fail = 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }

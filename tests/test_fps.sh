@@ -27,7 +27,7 @@ rm -f $D/w/settings.cfg
 build/app/pacman-port --no-audio --scale 2 --config $D/w/controls.cfg --no-hiscore --report $D/w/r1.txt --measure 30 >/dev/null 2>&1 &
 P=$!; sleep 3; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 1
 k() { xdotool keydown $1; sleep 0.2; xdotool keyup $1; sleep 0.25; }
-k Escape; for i in 1 2 3 4; do k Down; done; k Return          # GRAPHICS OPTIONS page (FRAME RATE is the first row)
+k Escape; for i in 1 2 3 4 5; do k Down; done; k Return          # GRAPHICS OPTIONS page (FRAME RATE is the first row)
 k Right; k Right                                                  # 60 > 75 > 100
 wait $P
 grep -a "Frame rate:" $D/w/r1.txt | cut -c1-120 | sed 's/^/  log: /'

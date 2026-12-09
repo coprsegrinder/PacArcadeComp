@@ -18,10 +18,10 @@ struct Item {
     Cmd cmd;
     int sub;
 };
-static const Item kMain[] = {{"RESUME", Cmd::Resume, -1},        {"SAVE STATE F2", Cmd::SaveState, 4}, {"LOAD STATE F4", Cmd::LoadState, 5},
+static const Item kMain[] = {{"RESUME", Cmd::Resume, -1},        {"NEW GAME", Cmd::None, 12}, {"SAVE STATE F2", Cmd::SaveState, 4}, {"LOAD STATE F4", Cmd::LoadState, 5},
                              {"GAME OPTIONS", Cmd::None, 1},     {"GRAPHICS OPTIONS", Cmd::None, 3},   {"SOUND", Cmd::None, 9},
                              {"CONTROLS", Cmd::None, 2},         {"ACHIEVEMENTS", Cmd::None, 7},       {"CHEATS", Cmd::None, 8},
-                             {"RESTART GAME", Cmd::Restart, -1}, {"RESTORE DEFAULTS", Cmd::None, 10}, {"QUIT GAME", Cmd::None, 11}};
+                             {"RESTORE DEFAULTS", Cmd::None, 10}, {"QUIT GAME", Cmd::None, 11}};
 static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd::Bonus, -1},        {"DIFFICULTY", Cmd::Difficulty, -1},
                              {"GHOST NAMES", Cmd::Names, -1}, {"APPLY - RESTART", Cmd::Restart, -1}, {"RULES", Cmd::Rules, -1},
                              {"WRITE RULES FILE", Cmd::WriteRules, -1}, {"BACK", Cmd::None, -1}};
@@ -54,6 +54,7 @@ static const Item kDisplay[] = {{"FRAME RATE", Cmd::FrameRate, -1},
                                 {"PAUSE WHEN LEFT", Cmd::FocusPause, -1},
                                 {"BACK", Cmd::None, -1}};
 static const Item kRestore[] = {{"NO", Cmd::None, -1}, {"YES", Cmd::RestoreDefaults, -1}};   // page 10: the question (the safe answer first)
+static const Item kNewGame[] = {{"NO", Cmd::None, -1}, {"YES", Cmd::Restart, -1}};                    // page 12: really start a new game?
 static const Item kQuit[] = {{"NO", Cmd::None, -1}, {"YES", Cmd::Quit, -1}};                  // page 11: really quit?
 static const Item kSaveSlots[] = {{"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1},
                                   {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"", Cmd::SaveSlot, -1}, {"BACK", Cmd::None, -1}};
@@ -77,6 +78,7 @@ static const Item *items_of(int page, int *n) {
     case 9: *n = (int)(sizeof kSound / sizeof *kSound); return kSound;
     case 10: *n = (int)(sizeof kRestore / sizeof *kRestore); return kRestore;
     case 11: *n = (int)(sizeof kQuit / sizeof *kQuit); return kQuit;
+    case 12: *n = (int)(sizeof kNewGame / sizeof *kNewGame); return kNewGame;
     case 4: *n = (int)(sizeof kSaveSlots / sizeof *kSaveSlots); return kSaveSlots;
     case 5: *n = (int)(sizeof kLoadSlots / sizeof *kLoadSlots); return kLoadSlots;
     case 1: *n = (int)(sizeof kGame / sizeof *kGame); return kGame;
@@ -85,7 +87,7 @@ static const Item *items_of(int page, int *n) {
     default: *n = (int)(sizeof kMain / sizeof *kMain); return kMain;
     }
 }
-static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "GRAPHICS OPTIONS", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND", "RESTORE DEFAULTS?", "QUIT GAME?"};
+static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "GRAPHICS OPTIONS", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND", "RESTORE DEFAULTS?", "QUIT GAME?", "NEW GAME?"};
 
 bool locked(Cmd c, const Model &m) {
     if (!m.purist) return false;
@@ -360,6 +362,7 @@ void Menu::draw(const Gfx &g, uint32_t *out, const Model &m) const {
     else if (m.ach_blocked) text(g, out, bx + 8, fy, "NO ACHIEVEMENTS: OPTIONS", 0xFF8040); // S34E
     else if (page_ == 3 && it[cur_[3]].cmd == Cmd::FrameRate) text(g, out, bx + 8, fy, "GAME SPEED NEVER CHANGES", 0x00FFFF);
     else if (page_ == 10) text(g, out, bx + 8, fy, "KEYS, SCORES, SAVES KEPT", 0x00FFFF);
+    else if (page_ == 12) text(g, out, bx + 8, fy, "THE GAME IN PROGRESS IS LOST", 0x00FFFF);
     else text(g, out, bx + 8, fy, page_ == 0 ? "ESC RESUMES" : "ESC GOES BACK", 0x909090);
     if (hints_are_pad(m)) { // X08: the hints follow the hand: pad pictures ...
         int hx = bx + 8;

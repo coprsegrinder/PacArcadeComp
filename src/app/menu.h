@@ -174,7 +174,7 @@ public:
 private:
     bool open_ = false;
     int page_ = 0;
-    int cur_[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // one cursor per page (0-11)
+    int cur_[13] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // one cursor per page (0-12)
 };
 
 // X04: where a window pixel falls in the picture. dest = the rectangle (in window pixels) the content_w x content_h image is drawn into (display::Layout::dest).

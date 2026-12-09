@@ -13,7 +13,7 @@ unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep -f "Xvfb $D
 k() { xdotool keydown $1; sleep 0.2; xdotool keyup $1; sleep 0.25; }
 build/app/pacman-port --no-audio --scale 2 --config $D/w/controls.cfg --no-hiscore --report $D/w/r1.txt --measure 30 >/dev/null 2>&1 &
 P=$!; sleep 3; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 1
-k Escape; for i in 1 2 3 4; do k Down; done; k Return          # Display page
+k Escape; for i in 1 2 3 4 5; do k Down; done; k Return          # Display page
 for i in 1 2 3 4 5 6 7 8; do k Down; done                           # to CRT LOOK
 k Right; k Right; k Right; k Right; k Left                          # Subtle, Arcade monitor, Old TV, Off, then back to Old TV
 wait $P

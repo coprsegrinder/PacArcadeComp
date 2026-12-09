@@ -43,8 +43,8 @@ int main(int argc, char **argv) {
     expect(mn.key(Key::Enter, m).cmd == Cmd::None && mn.page() == 11, "Enter on QUIT GAME asks first (the question page)");
     mn.key(Key::Back, m);
     mn.key(Key::Down, m);
-    for (int i = 0; i < 3; ++i) mn.key(Key::Down, m);
-    expect(mn.cursor() == 3, "cursor on GAME OPTIONS");
+    for (int i = 0; i < 4; ++i) mn.key(Key::Down, m);
+    expect(mn.cursor() == 4, "cursor on GAME OPTIONS");
     expect(mn.key(Key::Enter, m).cmd == Cmd::None && mn.page() == 1, "Enter on GAME OPTIONS opens page 1");
     Result r = mn.key(Key::Right, m);
     expect(r.cmd == Cmd::Lives && r.delta == 1, "Right on LIVES = +1");
@@ -69,7 +69,7 @@ int main(int argc, char **argv) {
         expect(c.key(Key::Enter, m).cmd == Cmd::CheatInvincible, "Enter on INVINCIBLE gives the cheat command");
         c.key(Key::Down, m);
         expect(c.key(Key::Enter, m).cmd == Cmd::None && c.page() == 0, "BACK on the CHEATS page returns to the main page");
-        Menu g2; g2.open(); for (int i = 0; i < 3; ++i) g2.key(Key::Down, m); g2.key(Key::Enter, m);
+        Menu g2; g2.open(); for (int i = 0; i < 4; ++i) g2.key(Key::Down, m); g2.key(Key::Enter, m);
         bool inv = false; for (const std::string &l : g2.visible_lines(m)) if (l.rfind("INVINCIBLE", 0) == 0) inv = true;
         expect(!inv, "GAME OPTIONS has no INVINCIBLE item");
         Model pm = m; pm.purist = true; Menu p2; p2.open(); for (int i = 0; i < at; ++i) p2.key(Key::Down, pm); p2.key(Key::Enter, pm);
@@ -147,13 +147,26 @@ int main(int argc, char **argv) {
            "Purist shows the additions as off whatever was chosen");
     m.vibration = 2;
     expect(value_text(Cmd::Vibration, m) == "OFF", "S34R: Purist shows vibration as off");
+    {   // NEW GAME is the second row of the main page; it asks first (NO is chosen), YES restarts
+        Menu ng;
+        ng.open();
+        ng.key(Key::Down, m);
+        expect(ng.visible_lines(m)[ng.cursor()] == "NEW GAME", "the second row of the main page is NEW GAME");
+        expect(ng.key(Key::Enter, m).cmd == Cmd::None && ng.page() == 12 && ng.cursor() == 0, "Enter on NEW GAME asks first, on NO");
+        expect(ng.key(Key::Enter, m).cmd == Cmd::None && ng.page() == 0, "NO goes back");
+        ng.key(Key::Enter, m);
+        ng.key(Key::Down, m);
+        expect(ng.key(Key::Enter, m).cmd == Cmd::Restart, "YES restarts the game");
+    }
     Menu mp;
     mp.open();
-    mp.key(Key::Down, m); // SAVE STATE
+    mp.key(Key::Down, m); // NEW GAME
+    mp.key(Key::Down, m); // (NEW GAME, then SAVE STATE)
     expect(mp.key(Key::Enter, m).cmd == Cmd::Locked, "Enter on a locked item gives Locked, not the command");
     m.purist = false;
     Menu mq;
     mq.open();
+    mq.key(Key::Down, m);
     mq.key(Key::Down, m);
     expect(mq.key(Key::Enter, m).cmd == Cmd::None && mq.page() == 4, "X12: outside Purist the same item opens the save picker (page 4)");
     {
@@ -168,7 +181,7 @@ int main(int argc, char **argv) {
         expect(r.cmd == Cmd::SaveSlot && r.delta == 3, "X12: Enter on the third slot saves slot 3");
         expect(mq.key(Key::Left, sm).cmd == Cmd::None, "X12: Left does nothing on a slot");
         mq.key(Key::Back, sm);
-        expect(mq.page() == 0 && mq.cursor() == 1, "X12: Esc goes back to SAVE STATE on the main page");
+        expect(mq.page() == 0 && mq.cursor() == 2, "X12: Esc goes back to SAVE STATE on the main page");
         mq.key(Key::Down, sm);
         mq.key(Key::Enter, sm);
         expect(mq.page() == 5, "X12: LOAD STATE opens the load picker (page 5)");
@@ -187,6 +200,7 @@ int main(int argc, char **argv) {
         Menu mm2;
         mm2.open();
         mm2.key(Key::Down, sm);
+        mm2.key(Key::Down, sm);
         mm2.key(Key::Enter, sm);
         int px = 100, py = 46 + 14 * 4 + 6;
         Result rc = mm2.click(px, py, sm);
@@ -203,7 +217,7 @@ int main(int argc, char **argv) {
         expect(value_text(Cmd::Vibration, v) == "HEAVY", "S34R: vibration heavy");
         Menu mv;
         mv.open();
-        for (int i = 0; i < 6; ++i) mv.key(Key::Down, v);
+        for (int i = 0; i < 7; ++i) mv.key(Key::Down, v);
         mv.key(Key::Enter, v);                            // CONTROLS
         for (int i = 0; i < 3; ++i) mv.key(Key::Down, v); // DEVICE -> CHANGE BINDINGS (the list is skipped), RESET KEYS, VIBRATION
         Result r = mv.key(Key::Right, v);
@@ -254,7 +268,7 @@ int main(int argc, char **argv) {
         expect(!locked(Cmd::PadSymbols, v), "S34C: pad symbols are not locked in Purist");
         Menu mv;
         mv.open();
-        for (int i = 0; i < 6; ++i) mv.key(Key::Down, v);
+        for (int i = 0; i < 7; ++i) mv.key(Key::Down, v);
         mv.key(Key::Enter, v);
         for (int i = 0; i < 6; ++i) mv.key(Key::Down, v); // CONTROLS page: CHANGE BINDINGS, RESET KEYS, VIBRATION, LIGHT BAR, ONE BUTTON START, PAD SYMBOLS
         Result r = mv.key(Key::Right, v);
@@ -274,7 +288,7 @@ int main(int argc, char **argv) {
         v.purist = false;
         Menu mc;
         mc.open();
-        for (int i = 0; i < 3; ++i) mc.key(Key::Down, v);
+        for (int i = 0; i < 4; ++i) mc.key(Key::Down, v);
         (void)mc;
         Settings cs;
         cs.crt_mask = 2;
@@ -306,7 +320,7 @@ int main(int argc, char **argv) {
         expect(locked(Cmd::Glow, v) && value_text(Cmd::Glow, v) == "OFF", "X41: locked in Purist and shown as OFF");
         Menu dm;
         dm.open();
-        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
@@ -341,7 +355,7 @@ int main(int argc, char **argv) {
         expect(locked(Cmd::Curve, v) && value_text(Cmd::Curve, v) == "OFF", "X42: locked in Purist and shown as OFF");
         Menu dm;
         dm.open();
-        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
@@ -367,7 +381,7 @@ int main(int argc, char **argv) {
     {
         Menu dm;
         dm.open();
-        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
@@ -511,6 +525,7 @@ int main(int argc, char **argv) {
         mm.key(Key::Down, Model());
         mm.key(Key::Down, Model());
         mm.key(Key::Down, Model());
+        mm.key(Key::Down, Model());
         mm.key(Key::Enter, Model());
         expect(mm.page() == 2 && mm.visible_lines(Model())[0].find("DEVICE") == 0 && mm.visible_lines(Model())[0].find("KEYBOARD") != std::string::npos, "Controls page starts with the DEVICE row, the keyboard shown");
         {   // the standard layout: Device, the bindings of that device, CHANGE BINDINGS under them; the read-only lines are skipped by Up and Down
@@ -544,7 +559,7 @@ int main(int argc, char **argv) {
         expect(pmn.visible_lines(pm)[0].find("R3") != std::string::npos && pmn.visible_lines(pm)[0].size() <= 24,
                "RESUME line carries the MENU button: " + pmn.visible_lines(pm)[0]);
         pm.purist = true;
-        expect(pmn.visible_lines(pm)[1].find("LOCKED") != std::string::npos, "in Purist the SAVE STATE line says LOCKED, not the button");
+        expect(pmn.visible_lines(pm)[2].find("LOCKED") != std::string::npos, "in Purist the SAVE STATE line says LOCKED, not the button");
         controls::Bindings pb;
         std::string pn[5];
         pad_names(pb, pn);
@@ -574,7 +589,7 @@ int main(int argc, char **argv) {
         expect(locked(Cmd::Lightbar, v), "LIGHT BAR is locked in Purist");
         Menu cm;
         cm.open();
-        for (int i = 0; i < 6; ++i) cm.key(Key::Down, Model());
+        for (int i = 0; i < 7; ++i) cm.key(Key::Down, Model());
         cm.key(Key::Enter, Model());
         bool found = false;
         for (int i = 0; i < 12; ++i) {
@@ -600,7 +615,7 @@ int main(int argc, char **argv) {
         Menu pm;
         pm.open();
         Model m;
-        for (int i = 0; i < 7; ++i) pm.key(Key::Down, m);
+        for (int i = 0; i < 8; ++i) pm.key(Key::Down, m);
         pm.key(Key::Enter, m);
         for (int i = 0; i < achievements::kFiveFruits; ++i) pm.key(Key::Down, m);
         static uint32_t a[overlay::kOutW * 300], b[overlay::kOutW * 300];
@@ -632,7 +647,7 @@ int main(int argc, char **argv) {
         expect(locked(Cmd::RunSummary, v) && value_text(Cmd::RunSummary, v) == "OFF", "RUN SUMMARY is locked and shows OFF in Purist");
         Menu dm;
         dm.open();
-        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
@@ -662,7 +677,7 @@ int main(int argc, char **argv) {
         {
             Menu so;
             so.open();
-            for (int i = 0; i < 5; ++i) so.key(Key::Down, v);
+            for (int i = 0; i < 6; ++i) so.key(Key::Down, v);
             expect(so.key(Key::Enter, v).cmd == Cmd::None && so.page() == 9, "SOUND opens its page");
             expect(so.visible_lines(v)[0].find("MASTER VOLUME") == 0 && so.visible_lines(v)[0].find("100 PCT") != std::string::npos, "volume shows 100 by default");
             const Result down = so.key(Key::Left, v);
@@ -678,7 +693,7 @@ int main(int argc, char **argv) {
         Menu am;
         Model v;
         am.open();
-        for (int i = 0; i < 7; ++i) am.key(Key::Down, v);
+        for (int i = 0; i < 8; ++i) am.key(Key::Down, v);
         expect(am.visible_lines(v)[am.cursor()] == "ACHIEVEMENTS", "the main page has an ACHIEVEMENTS item");
         am.key(Key::Enter, v);
         expect(am.page() == 7, "Enter opens page 7");
@@ -792,7 +807,7 @@ int main(int argc, char **argv) {
         expect(value_text(Cmd::FocusPause, fm) == "OFF", "X06: off shows OFF");
         Menu fmn;
         fmn.open();
-        for (int i = 0; i < 4; ++i) fmn.key(Key::Down, fm);
+        for (int i = 0; i < 5; ++i) fmn.key(Key::Down, fm);
         fmn.key(Key::Enter, fm);
         bool found = false;
         for (const std::string &l : fmn.visible_lines(fm))
