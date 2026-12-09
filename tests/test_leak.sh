@@ -2,6 +2,7 @@
 # S36: no memory growth in the game logic. The scripted game runs 3000 seconds of game time (182,000 frames, no window, as fast as possible); memory is sampled while it runs.
 # Before the S36 fix the log of I/O writes grew by about 300 bytes per frame (55 MB in this run); now memory must stay flat (growth under 3 MB after the first two seconds).
 cd "$(dirname "$0")/.." || exit 2
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 D=build/s36l; rm -rf $D; mkdir -p $D; fail=0
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
 build/app/pacman-port --no-audio --autoplay 3000 --report $D/r.txt --config $D/c.cfg --no-hiscore >/dev/null 2>&1 &

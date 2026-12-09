@@ -3,7 +3,7 @@
 # The menu is opened (so the key help panel is on screen) and the screen is photographed; key caps have a grey-violet rim (7A7A92), the Xbox / PlayStation button pictures have their own colours.
 cd "$(dirname "$0")/.." || exit 2
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 D=build/x08; rm -rf $D; mkdir -p $D
 printf 'pad_coin = a\npad_start1 = b\npad_start2 = x\npad_menu = rightstick\npad_pause = y\npad_save = leftshoulder\npad_load = rightshoulder\npad_rewind = back\n' > $D/controls.cfg
 mkcfg() { mkdir -p $D/$1; cp $D/controls.cfg $D/$1/controls.cfg; [ -n "$2" ] && printf 'hints %s\n' "$2" > $D/$1/settings.cfg; }

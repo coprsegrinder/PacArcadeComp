@@ -15,7 +15,7 @@ T=build/t02i; mkdir -p $T/c
 g++ -O2 -std=c++17 -Wall -Wextra -Itests/oracle -Itests tests/test_rules_file.cpp src/board/machine.cpp src/board/bus.cpp -o $T/test_rules_file || { echo "FAIL: build test"; exit 1; }
 $T/test_rules_file build/rom/prog.bin "$N" || exit 1
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 python3 tools/analysis/oracle_replay.py --make $T/script.replay 7273 >/dev/null && python3 tools/analysis/oracle_replay.py --hashes $T/script.replay $T/py.log >/dev/null || { echo "FAIL: prototype"; exit 1; }
 run() { n=$1; shift; rm -f $T/hs_$n.txt; timeout 300 build/app/pacman-port --replay $T/script.replay --hashlog $T/$n.log --fast --config $T/c/controls.cfg --hiscore $T/hs_$n.txt "$@" > $T/$n.out 2>&1 || { echo "FAIL: run $n"; exit 1; }; }
 equal() { cmp -s $T/$1.log $T/py.log || { echo "FAIL: $2 (differs from the prototype at line $(cmp $T/$1.log $T/py.log | sed -n 's/.*line \([0-9]*\).*/\1/p'))"; exit 1; }; }

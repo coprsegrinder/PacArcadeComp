@@ -9,7 +9,7 @@ chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (go
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
 g++ -std=c++17 -O1 -Wall -Wextra -DMINIZ_NO_STDIO -DMINIZ_NO_TIME $(sdl2-config --cflags) tests/test_fps.cpp src/video/sprites.cpp src/board/romset.cpp src/video/gfx.cpp build/app/miniz.o build/app/miniz_tdef.o build/app/miniz_tinfl.o build/app/miniz_zip.o -o $D/t_fps $(sdl2-config --libs) || { echo "FAIL: build unit test"; exit 1; }
 $D/t_fps roms/pacman.zip | tee $D/unit.txt | tail -4; grep -q "RESULT: PASS" $D/unit.txt || fail=1
-export DISPLAY=${DISPLAY:-:99}; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 # (2) the same machine at every frame rate: a scripted game (the coverage player input file used by the replay tests)
 REP=$D/script.replay
 python3 tools/analysis/oracle_replay.py --make $REP 7273 >/dev/null || { echo "FAIL: make replay"; exit 1; }
@@ -27,7 +27,7 @@ rm -f $D/w/settings.cfg
 build/app/pacman-port --no-audio --scale 2 --config $D/w/controls.cfg --no-hiscore --report $D/w/r1.txt --measure 30 >/dev/null 2>&1 &
 P=$!; sleep 3; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 1
 k() { xdotool keydown $1; sleep 0.2; xdotool keyup $1; sleep 0.25; }
-k Escape; for i in 1 2 3 4 5; do k Down; done; k Return          # DISPLAY page (FRAME RATE is the first row)
+k Escape; for i in 1 2 3 4; do k Down; done; k Return          # GRAPHICS OPTIONS page (FRAME RATE is the first row)
 k Right; k Right                                                  # 60 > 75 > 100
 wait $P
 grep -a "Frame rate:" $D/w/r1.txt | cut -c1-120 | sed 's/^/  log: /'

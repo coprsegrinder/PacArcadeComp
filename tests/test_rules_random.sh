@@ -17,7 +17,7 @@ cmp -s $D/python.log $D/readable.log || { echo "FAIL: replay with the readable r
 echo "replay: $(wc -l < $D/readable.log) frame hashes with the readable rules = original rules = Python prototype"
 # the window program (the real game loop) with --rules readable, and Purist mode ignoring it. Needs SDL2 and a display (Xvfb :99).
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 app() { n=$1; shift; timeout 300 build/app/pacman-port --replay $D/script.replay --hashlog $D/$n.log --fast --no-hiscore --config $D/controls.cfg "$@" > $D/$n.out 2>&1 || { echo "FAIL: window program run $n"; exit 1; }; }
 app win_readable --rules readable
 grep -q "Game rules: READABLE" $D/win_readable.out || { echo "FAIL: the window program did not switch the readable rules on"; exit 1; }

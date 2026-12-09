@@ -6,7 +6,7 @@
 #              so the X and RB presses that follow are ignored until R3 closes it.)
 cd "$(dirname "$0")/.." || exit 2
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 T=build/s34b/t; rm -rf $T; mkdir -p $T/n $T/p
 for d in n p; do printf 'pad_save = leftshoulder\npad_load = rightshoulder\npad_pause = x\npad_rewind = y\n' > $T/$d/controls.cfg; done
 EV="3000:y,3600:-y,4000:rightstick,4300:dpdown,4600:a,4750:a,4900:rightstick,6000:leftshoulder,7000:rightstick,7300:dpdown,7600:dpdown,7900:a,8100:a,9000:x,9500:x,10000:rightshoulder,11000:rightstick,11300:b"

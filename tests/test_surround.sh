@@ -29,7 +29,7 @@ for res in 1024x768 1920x1080 2560x1080; do
   python3 tests/surround_shot_check.py $D/w/${res}_purist.png $W0 $H0 $R black | sed 's/^/  purist: /' | grep -a "RESULT\|FAIL"; python3 tests/surround_shot_check.py $D/w/${res}_purist.png $W0 $H0 $R black >/dev/null || fail=1
   kill $XP 2>/dev/null; wait $XP 2>/dev/null; sleep 1
 done
-export DISPLAY=${DISPLAY:-:99}; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 python3 tools/analysis/oracle_replay.py --make $D/s27.replay 7273 >/dev/null || { echo "FAIL: replay"; exit 1; }
 A="build/app/pacman-port --no-audio --replay $D/s27.replay --config $D/c.cfg --no-hiscore --ticks 900 --scale 3"
 timeout 60 $A --surround black --shot $D/e_black.png >/dev/null 2>&1; timeout 60 $A --surround cabinet --shot $D/e_cabinet.png >/dev/null 2>&1

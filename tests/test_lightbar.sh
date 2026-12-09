@@ -6,7 +6,7 @@ D=build/x09; mkdir -p $D
 g++ -std=c++17 -O2 -Wall -Wextra tests/test_lightbar.cpp -o $D/test_lightbar || { echo "FAIL: build"; exit 1; }
 $D/test_lightbar | tail -2 || exit 1
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 fail=0; chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 seq_of() { grep -o '^Light bar: [0-9,]*' $1 | sed 's/Light bar: //' | tr '\n' ' '; }
 rm -rf $D/run; mkdir -p $D/run

@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 2
 D=build/x42m; mkdir -p $D; fail=0
 python3 tools/analysis/oracle_replay.py --make $D/s27.replay 7273 >/dev/null || { echo "FAIL: replay"; exit 1; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 k() { xdotool keydown $1; sleep 0.2; xdotool keyup $1; }
 shot() { eval $(xdotool getwindowgeometry --shell $1); import -window root -crop "${WIDTH}x${HEIGHT}+${X}+${Y}" +repage $2; }
 # (1) menu: attract screen, curve strong

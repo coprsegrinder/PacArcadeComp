@@ -7,7 +7,7 @@ g++ -std=c++17 -O2 -Wall -Wextra tests/test_stats.cpp -o $D/test_stats || { echo
 $D/test_stats | tail -1 || exit 1
 python3 tools/analysis/oracle_replay.py --make $D/s27.replay 7273 >/dev/null || { echo "FAIL: replay"; exit 1; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 run() { n=$1; shift; timeout 250 build/app/pacman-port --no-audio --scale 2 --replay $D/s27.replay --fast --config $D/$n.cfg --no-hiscore --report $D/$n.txt "$@" >/dev/null 2>&1; }
 fail=0; chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got $2, wanted $3)"; fail=1; fi; }
 rm -f $D/stats.txt $D/pur_stats.txt

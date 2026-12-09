@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.." || exit 2
 T=build/s34d; rm -rf $T/a $T/a2 $T/a3 $T/b $T/c $T/ref $T/e $T/f $T/g $T/h $T/one; mkdir -p $T/a $T/b $T/c $T/ref $T/e $T/f $T/g $T/h $T/one
 [ -f build/rom/prog.bin ] || python3 tools/check_rom.py >/dev/null || { echo "FAIL: no ROM"; exit 2; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 python3 tools/analysis/oracle_replay.py --make $T/script.replay 7273 >/dev/null || { echo "FAIL: replay"; exit 1; }
 fail=0
 chk() { if [ "$2" = "$3" ]; then echo "  ok: $1"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }

@@ -9,11 +9,11 @@ mkdir -p build/s34
 g++ -std=c++17 -O1 -Wall -Wextra -DMINIZ_NO_STDIO -DMINIZ_NO_TIME $(sdl2-config --cflags) tests/test_crt_look.cpp src/board/romset.cpp src/video/gfx.cpp build/app/miniz.o build/app/miniz_tdef.o build/app/miniz_tinfl.o build/app/miniz_zip.o -o $D/t_look $(sdl2-config --libs) || { echo "FAIL: build"; exit 1; }
 $D/t_look || { echo "FAIL: unit test"; exit 1; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb $DISPLAY -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 k() { xdotool keydown $1; sleep 0.2; xdotool keyup $1; sleep 0.25; }
 build/app/pacman-port --no-audio --scale 2 --config $D/w/controls.cfg --no-hiscore --report $D/w/r1.txt --measure 30 >/dev/null 2>&1 &
 P=$!; sleep 3; W=$(xdotool search --pid $P | head -1); xdotool windowfocus $W; sleep 1
-k Escape; for i in 1 2 3 4 5; do k Down; done; k Return          # Display page
+k Escape; for i in 1 2 3 4; do k Down; done; k Return          # Display page
 for i in 1 2 3 4 5 6 7 8; do k Down; done                           # to CRT LOOK
 k Right; k Right; k Right; k Right; k Left                          # Subtle, Arcade monitor, Old TV, Off, then back to Old TV
 wait $P

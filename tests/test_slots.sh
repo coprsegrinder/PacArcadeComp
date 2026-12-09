@@ -9,7 +9,7 @@ sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
 g++ -std=c++17 -O2 -Wall -Wextra -DMINIZ_NO_STDIO -DMINIZ_NO_TIME tests/test_slots.cpp src/board/inputs.cpp src/board/romset.cpp src/board/machine.cpp src/board/bus.cpp src/audio/wsg.cpp \
   build/app/miniz.o build/app/miniz_tdef.o build/app/miniz_tinfl.o build/app/miniz_zip.o -o $D/test_slots || { echo "FAIL: build"; exit 1; }
 $D/test_slots roms/pacman.zip | tail -2 || exit 1
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 fail=0; chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 k() { xdotool key $1; sleep ${2:-0.35}; }
 hold() { xdotool keydown $1; sleep 0.15; xdotool keyup $1; sleep ${2:-0.35}; }      # the game looks at the keys once per frame: a very short tap can be missed

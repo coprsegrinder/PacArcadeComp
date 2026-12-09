@@ -4,7 +4,7 @@
 # same replay (X11 part: deaths, extra life, round cleared, game over and new game are compared with the event reader's frames by tests/test_lightbar_scen.cpp): red begins at the frame of a GHOST NEAR event, blue-white begins right at an ENERGIZER, and ends at the FRIGHT END frame. Purist and Xbox pads get nothing.
 cd "$(dirname "$0")/.." || exit 2
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 D=build/x10; mkdir -p $D; rm -f $D/*.txt
 python3 tools/analysis/oracle_replay.py --make $D/script.replay 7273 >/dev/null || { echo "FAIL: replay"; exit 1; }
 g++ -std=c++17 -O2 -Wall -Wextra tests/test_lightbar_scen.cpp src/app/replay.cpp src/board/machine.cpp src/board/bus.cpp -o $D/test_lightbar_scen 2>&1 | grep -E "error|warning" && { echo "FAIL: build scen"; exit 1; }

@@ -4,7 +4,7 @@
 # Needs a display (Xvfb :99), the built app and a replay made from the ROM (tools/analysis/oracle_replay.py --make).
 cd "$(dirname "$0")/.." || exit 2
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 D=build/s34r; mkdir -p $D
 python3 tools/analysis/oracle_replay.py --make $D/script.replay 7273 >/dev/null || { echo "FAIL: replay"; exit 1; }
 run() { n=$1; shift; timeout 250 build/app/pacman-port --no-audio --scale 2 --replay $D/script.replay --fast --config $D/$n.cfg --no-hiscore --report $D/$n.txt "$@" >/dev/null 2>&1; }

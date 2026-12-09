@@ -39,7 +39,7 @@ chk "README names PacArcadeComp.exe and pacman.zip" "$(grep -c 'PacArcadeComp.ex
 chk "licences file lists SDL and miniz" "$(grep -c '^1. SDL\|^2. miniz' dist/PacArcadeComp/THIRD-PARTY-LICENSES.txt)" 2
 # run the real Windows exe under Wine (if Wine works here): without a ROM it must stop politely, with the ROM it must play
 if command -v wine >/dev/null 2>&1; then
-  export DISPLAY=${DISPLAY:-:99}; xdpyinfo >/dev/null 2>&1 || { rm -f /tmp/.X99-lock /tmp/.X11-unix/X99; ( Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & ); sleep 2; }
+  unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; xdpyinfo >/dev/null 2>&1 || { rm -f /tmp/.X99-lock /tmp/.X11-unix/X99; ( Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & ); sleep 2; }
   W=build/s35/wine; rm -rf $W; mkdir -p $W; cp dist/PacArcadeComp/PacArcadeComp.exe $W/
   ( cd $W && WINEDEBUG=-all timeout 120 wine PacArcadeComp.exe --no-audio --measure 2 --report r_none.txt >/dev/null 2>&1; echo $? > code_none )
   if [ -f $W/r_none.txt ]; then

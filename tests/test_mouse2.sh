@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 2
 D=build/x05; mkdir -p $D
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 fail=0; chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 rm -f $D/a.txt $D/a.cfg $D/controls.cfg $D/settings.cfg $D/quicksave.sav
 build/app/pacman-port --no-audio --scale 2 --config $D/a.cfg --report $D/a.txt --hiscore $D/hs.txt --ticks 10000000 >/dev/null 2>&1 &
@@ -18,7 +18,7 @@ brow() { echo $(( 46 + 15 * $1 + 4 )); }         # Bindings row, picture y
 at 100 $(mrow 0)
 xdotool click 5; sleep 0.3; xdotool click 5; sleep 0.3; xdotool click 5; sleep 0.3; xdotool click 4; sleep 0.4        # wheel down x3, up x1
 import -window $W $D/wheel_menu.png 2>/dev/null
-at 100 $(mrow 4); xdotool click 1; sleep 0.6; at 100 $(mrow 0); xdotool click 1; sleep 0.8              # CONTROLS, then BINDINGS
+at 100 $(mrow 6); xdotool click 1; sleep 0.6; at 100 $(( 48 + 11 * 8 + 5 )); xdotool click 1; sleep 0.8   # CONTROLS, then CHANGE BINDINGS (item 8, 11 pixel rows)
 T1=$(xdotool getwindowname $W)
 at 100 $(brow 0); xdotool click 5; sleep 0.3; xdotool click 5; sleep 0.3; xdotool click 4; sleep 0.4        # wheel on the Bindings screen
 at 100 $(brow 4); xdotool click 1; sleep 0.5                                                              # click COIN, KEY 1

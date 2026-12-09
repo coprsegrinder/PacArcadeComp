@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 2
 D=build/x22w; mkdir -p $D
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 fail=0; chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 hold() { xdotool keydown $1; sleep 0.15; xdotool keyup $1; sleep ${2:-0.35}; }
 game() {      # name, extra args: one-life game, nobody moves; picture of the page when the box colour shows at (56,164)

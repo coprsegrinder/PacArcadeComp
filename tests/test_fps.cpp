@@ -173,13 +173,13 @@ int main(int argc, char **argv) {
         { FILE *r = std::fopen(path.c_str(), "rb"); char buf[4096]; size_t k = std::fread(buf, 1, sizeof buf, r); txt.assign(buf, k); std::fclose(r); }
         CHECK(txt.find("overlay") == std::string::npos || txt.find("overlay on") == txt.rfind("overlay on"), "the saved file has no overlay line of its own");
     }
-    // 4. the DISPLAY page with its 15 rows: every line fits, the box ends inside the 288-line picture, FRAME RATE is the first row
+    // 4. the GRAPHICS OPTIONS page with its 15 rows: every line fits, the box ends inside the 288-line picture, FRAME RATE is the first row
     {
         using namespace menu;
         Menu dm;
         Model m;
         dm.open();
-        for (int i = 0; i < 5; ++i) dm.key(Key::Down, m);
+        for (int i = 0; i < 4; ++i) dm.key(Key::Down, m);
         dm.key(Key::Enter, m);
         CHECK(dm.page() == 3, "the DISPLAY page opens");
         const std::vector<std::string> ln = dm.visible_lines(m);

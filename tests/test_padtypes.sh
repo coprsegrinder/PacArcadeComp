@@ -4,7 +4,7 @@
 # Needs a display (Xvfb :99), ImageMagick `import`, python3 with PIL, and the built app. No ROM needed beyond the program's own (roms/pacman.zip).
 cd "$(dirname "$0")/.." || exit 2
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 D=build/s34c; rm -rf $D; mkdir -p $D
 # face buttons on four pad commands (their pictures are the test), triggers on coin and start 2
 printf 'pad_coin = lefttrigger\npad_start1 = start\npad_start2 = righttrigger\npad_menu = rightstick\npad_pause = a\npad_save = b\npad_load = x\npad_rewind = y\n' > $D/controls.cfg

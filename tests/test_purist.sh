@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 2
 T=build/s34; mkdir -p $T/hs
 [ -f build/rom/prog.bin ] || python3 tools/check_rom.py >/dev/null || { echo "FAIL: no ROM"; exit 2; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
-export DISPLAY=${DISPLAY:-:99}; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
+unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 python3 tools/analysis/oracle_replay.py --make $T/script.replay 7273 >/dev/null && python3 tools/analysis/oracle_replay.py --hashes $T/script.replay $T/py.log >/dev/null || { echo "FAIL: prototype"; exit 1; }
 HS=$T/hs/highscore.txt; printf '# test\nhigh_score = 5000\n' > $HS; cp $HS $T/hs/before.txt
 run() { n=$1; shift; timeout 300 build/app/pacman-port --replay $T/script.replay --hashlog $T/$n.log --fast --config $T/hs/controls.cfg --hiscore $HS "$@" > $T/$n.out 2>&1 || { echo "FAIL: run $n"; exit 1; }; }
