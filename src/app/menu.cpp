@@ -19,26 +19,24 @@ struct Item {
     int sub;
 };
 static const Item kMain[] = {{"RESUME", Cmd::Resume, -1},        {"SAVE STATE F2", Cmd::SaveState, 4}, {"LOAD STATE F4", Cmd::LoadState, 5},
-                             {"GAME OPTIONS", Cmd::None, 1},     {"CONTROLS", Cmd::None, 2},           {"DISPLAY", Cmd::None, 3},
-                             {"ACHIEVEMENTS", Cmd::None, 7}, {"CHEATS", Cmd::None, 8},
-                             {"SOUND", Cmd::None, 9},
+                             {"GAME OPTIONS", Cmd::None, 1},     {"GRAPHICS OPTIONS", Cmd::None, 3},   {"SOUND", Cmd::None, 9},
+                             {"CONTROLS", Cmd::None, 2},         {"ACHIEVEMENTS", Cmd::None, 7},       {"CHEATS", Cmd::None, 8},
                              {"RESTART GAME", Cmd::Restart, -1}, {"RESTORE DEFAULTS", Cmd::None, 10}, {"QUIT GAME", Cmd::None, 11}};
 static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd::Bonus, -1},        {"DIFFICULTY", Cmd::Difficulty, -1},
                              {"GHOST NAMES", Cmd::Names, -1}, {"APPLY - RESTART", Cmd::Restart, -1}, {"RULES", Cmd::Rules, -1},
                              {"WRITE RULES FILE", Cmd::WriteRules, -1}, {"BACK", Cmd::None, -1}};
 static const Item kCheats[] = {{"INVINCIBLE", Cmd::CheatInvincible, -1}, {"BACK", Cmd::None, -1}};   // page 8: cheats (not part of the game options; session only)
-static const Item kSound[] = {{"VOLUME", Cmd::Volume, -1}, {"MUTE", Cmd::Mute, -1}, {"BACK", Cmd::None, -1}};   // page 9
+static const Item kSound[] = {{"MASTER VOLUME", Cmd::Volume, -1}, {"MUTE", Cmd::Mute, -1}, {"BACK", Cmd::None, -1}};   // page 9
 static const Item kControls[] = {{"DEVICE", Cmd::ControlDevice, -1},   // the standard layout of the Controls page: the device, its bindings, CHANGE BINDINGS under them, then the rest
                                  {"UP", Cmd::BindRow, -2},      {"DOWN", Cmd::BindRow, -2},   {"LEFT", Cmd::BindRow, -2},   {"RIGHT", Cmd::BindRow, -2},
                                  {"COIN", Cmd::BindRow, -2},    {"START1", Cmd::BindRow, -2}, {"START2", Cmd::BindRow, -2},
                                  {"CHANGE BINDINGS F9", Cmd::Bindings, -1},
                                  {"RESET KEYS F12", Cmd::ResetControls, -1},
-                                 {"ONE BUTTON START", Cmd::OneButton, -1},
                                  {"VIBRATION", Cmd::Vibration, -1},
+                                 {"LIGHT BAR", Cmd::Lightbar, -1},
+                                 {"ONE BUTTON START", Cmd::OneButton, -1},
                                  {"PAD SYMBOLS", Cmd::PadSymbols, -1},
-                                 {"FOCUS LOSS PAUSE", Cmd::FocusPause, -1},
                                  {"HINTS", Cmd::Hints, -1},
-                                 {"LIGHTBAR", Cmd::Lightbar, -1},
                                  {"BACK", Cmd::None, -1}};
 static const Item kDisplay[] = {{"FRAME RATE", Cmd::FrameRate, -1},
                                 {"SCANLINES F5", Cmd::Scanlines, -1},
@@ -48,11 +46,12 @@ static const Item kDisplay[] = {{"FRAME RATE", Cmd::FrameRate, -1},
                                 {"FULL SCREEN F11", Cmd::FullScreen, -1},
                                 {"HELP PANEL", Cmd::HelpPin, -1},
                                 {"RUN SUMMARY", Cmd::RunSummary, -1},
-                                {"CRT LOOK", Cmd::CrtLook, -1},
+                                {"CRT FILTER", Cmd::CrtLook, -1},
                                 {"CRT MASK", Cmd::CrtMask, -1},
                                 {"GLOW", Cmd::Glow, -1},
                                 {"CURVE", Cmd::Curve, -1},
                                 {"SURROUND", Cmd::Surround, -1},
+                                {"PAUSE WHEN LEFT", Cmd::FocusPause, -1},
                                 {"BACK", Cmd::None, -1}};
 static const Item kRestore[] = {{"NO", Cmd::None, -1}, {"YES", Cmd::RestoreDefaults, -1}};   // page 10: the question (the safe answer first)
 static const Item kQuit[] = {{"NO", Cmd::None, -1}, {"YES", Cmd::Quit, -1}};                  // page 11: really quit?
@@ -86,7 +85,7 @@ static const Item *items_of(int page, int *n) {
     default: *n = (int)(sizeof kMain / sizeof *kMain); return kMain;
     }
 }
-static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "DISPLAY", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND", "RESTORE DEFAULTS?", "QUIT GAME?"};
+static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "GRAPHICS OPTIONS", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND", "RESTORE DEFAULTS?", "QUIT GAME?"};
 
 bool locked(Cmd c, const Model &m) {
     if (!m.purist) return false;

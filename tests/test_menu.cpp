@@ -203,9 +203,9 @@ int main(int argc, char **argv) {
         expect(value_text(Cmd::Vibration, v) == "HEAVY", "S34R: vibration heavy");
         Menu mv;
         mv.open();
-        for (int i = 0; i < 4; ++i) mv.key(Key::Down, v);
+        for (int i = 0; i < 6; ++i) mv.key(Key::Down, v);
         mv.key(Key::Enter, v);                            // CONTROLS
-        for (int i = 0; i < 4; ++i) mv.key(Key::Down, v); // DEVICE -> CHANGE BINDINGS (the list is skipped), RESET KEYS, ONE BUTTON START, VIBRATION
+        for (int i = 0; i < 3; ++i) mv.key(Key::Down, v); // DEVICE -> CHANGE BINDINGS (the list is skipped), RESET KEYS, VIBRATION
         Result r = mv.key(Key::Right, v);
         expect(r.cmd == Cmd::Vibration && r.delta == 1, "S34R: Right on VIBRATION cycles it forward");
         r = mv.key(Key::Left, v);
@@ -254,9 +254,9 @@ int main(int argc, char **argv) {
         expect(!locked(Cmd::PadSymbols, v), "S34C: pad symbols are not locked in Purist");
         Menu mv;
         mv.open();
-        for (int i = 0; i < 4; ++i) mv.key(Key::Down, v);
+        for (int i = 0; i < 6; ++i) mv.key(Key::Down, v);
         mv.key(Key::Enter, v);
-        for (int i = 0; i < 5; ++i) mv.key(Key::Down, v); // CONTROLS page: CHANGE BINDINGS, RESET KEYS, ONE BUTTON START, VIBRATION, PAD SYMBOLS
+        for (int i = 0; i < 6; ++i) mv.key(Key::Down, v); // CONTROLS page: CHANGE BINDINGS, RESET KEYS, VIBRATION, LIGHT BAR, ONE BUTTON START, PAD SYMBOLS
         Result r = mv.key(Key::Right, v);
         expect(r.cmd == Cmd::PadSymbols && r.delta == 1, "S34C: Right on PAD SYMBOLS cycles it");
     }
@@ -306,7 +306,7 @@ int main(int argc, char **argv) {
         expect(locked(Cmd::Glow, v) && value_text(Cmd::Glow, v) == "OFF", "X41: locked in Purist and shown as OFF");
         Menu dm;
         dm.open();
-        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
@@ -341,7 +341,7 @@ int main(int argc, char **argv) {
         expect(locked(Cmd::Curve, v) && value_text(Cmd::Curve, v) == "OFF", "X42: locked in Purist and shown as OFF");
         Menu dm;
         dm.open();
-        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
@@ -363,31 +363,31 @@ int main(int argc, char **argv) {
         load_settings(cp, ct, nullptr);
         expect(ct.curve == 1, "X42: curve round trip (light)");
     }
-    // X43: CRT LOOK row on the Display page
+    // X43: CRT FILTER row on the Display page
     {
         Menu dm;
         dm.open();
-        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
-            if (l.find("CRT LOOK") == 0) {
+            if (l.find("CRT FILTER") == 0) {
                 found = true;
-                expect(l.size() <= 24, "CRT LOOK line fits: " + l);
+                expect(l.size() <= 24, "CRT FILTER line fits: " + l);
             }
-        expect(found, "X43: the Display page has a CRT LOOK item");
+        expect(found, "X43: the Display page has a CRT FILTER item");
         Model v;
         v.crt_mask = 2;
         v.glow = 2;
         v.curve = 2;
         for (const std::string &l : dm.visible_lines(v))
-            if (l.find("CRT LOOK") == 0) expect(l.size() <= 24 && l.find("OLD TV") != std::string::npos, "X43: CRT LOOK line shows OLD TV: " + l);
+            if (l.find("CRT FILTER") == 0) expect(l.size() <= 24 && l.find("OLD TV") != std::string::npos, "X43: CRT FILTER line shows OLD TV: " + l);
         Model w;
         w.crt_mask = 1;
         w.glow = 1;
         w.scanlines = true;
         for (const std::string &l : dm.visible_lines(w))
-            if (l.find("CRT LOOK") == 0) expect(l.size() <= 24 && l.find("ARCADE MONITOR") != std::string::npos, "X43: longest value fits: " + l);
+            if (l.find("CRT FILTER") == 0) expect(l.size() <= 24 && l.find("ARCADE MONITOR") != std::string::npos, "X43: longest value fits: " + l);
     }
     // settings file
     Settings s;
@@ -509,6 +509,8 @@ int main(int argc, char **argv) {
         mm.key(Key::Down, Model());
         mm.key(Key::Down, Model());
         mm.key(Key::Down, Model());
+        mm.key(Key::Down, Model());
+        mm.key(Key::Down, Model());
         mm.key(Key::Enter, Model());
         expect(mm.page() == 2 && mm.visible_lines(Model())[0].find("DEVICE") == 0 && mm.visible_lines(Model())[0].find("KEYBOARD") != std::string::npos, "Controls page starts with the DEVICE row, the keyboard shown");
         {   // the standard layout: Device, the bindings of that device, CHANGE BINDINGS under them; the read-only lines are skipped by Up and Down
@@ -561,29 +563,29 @@ int main(int argc, char **argv) {
         draw_help(g, h2, m2);
         expect(std::memcmp(h1, h2, sizeof h1) != 0, "the pad help panel shows the pad button");
     }
-    // X09: the LIGHTBAR item
+    // X09: the LIGHT BAR item
     {
         Model v;
-        expect(value_text(Cmd::Lightbar, v) == "ON", "LIGHTBAR ON by default");
+        expect(value_text(Cmd::Lightbar, v) == "ON", "LIGHT BAR ON by default");
         v.lightbar = false;
-        expect(value_text(Cmd::Lightbar, v) == "OFF", "LIGHTBAR OFF");
+        expect(value_text(Cmd::Lightbar, v) == "OFF", "LIGHT BAR OFF");
         v.lightbar = true;
         v.purist = true;
-        expect(locked(Cmd::Lightbar, v), "LIGHTBAR is locked in Purist");
+        expect(locked(Cmd::Lightbar, v), "LIGHT BAR is locked in Purist");
         Menu cm;
         cm.open();
-        for (int i = 0; i < 4; ++i) cm.key(Key::Down, Model());
+        for (int i = 0; i < 6; ++i) cm.key(Key::Down, Model());
         cm.key(Key::Enter, Model());
         bool found = false;
         for (int i = 0; i < 12; ++i) {
             for (const std::string &l : cm.visible_lines(Model()))
-                if (l.find("LIGHTBAR") == 0) {
+                if (l.find("LIGHT BAR") == 0) {
                     found = true;
-                    expect(l.size() <= 24, "LIGHTBAR line fits: " + l);
+                    expect(l.size() <= 24, "LIGHT BAR line fits: " + l);
                 }
             cm.key(Key::Down, Model());
         }
-        expect(found, "the Controls page has a LIGHTBAR item");
+        expect(found, "the Controls page has a LIGHT BAR item");
         Settings a1;
         a1.lightbar = false;
         std::string err;
@@ -598,7 +600,7 @@ int main(int argc, char **argv) {
         Menu pm;
         pm.open();
         Model m;
-        for (int i = 0; i < 6; ++i) pm.key(Key::Down, m);
+        for (int i = 0; i < 7; ++i) pm.key(Key::Down, m);
         pm.key(Key::Enter, m);
         for (int i = 0; i < achievements::kFiveFruits; ++i) pm.key(Key::Down, m);
         static uint32_t a[overlay::kOutW * 300], b[overlay::kOutW * 300];
@@ -630,7 +632,7 @@ int main(int argc, char **argv) {
         expect(locked(Cmd::RunSummary, v) && value_text(Cmd::RunSummary, v) == "OFF", "RUN SUMMARY is locked and shows OFF in Purist");
         Menu dm;
         dm.open();
-        for (int i = 0; i < 5; ++i) dm.key(Key::Down, Model());
+        for (int i = 0; i < 4; ++i) dm.key(Key::Down, Model());
         dm.key(Key::Enter, Model());
         bool found = false;
         for (const std::string &l : dm.visible_lines(Model()))
@@ -660,9 +662,9 @@ int main(int argc, char **argv) {
         {
             Menu so;
             so.open();
-            for (int i = 0; i < 8; ++i) so.key(Key::Down, v);
+            for (int i = 0; i < 5; ++i) so.key(Key::Down, v);
             expect(so.key(Key::Enter, v).cmd == Cmd::None && so.page() == 9, "SOUND opens its page");
-            expect(so.visible_lines(v)[0].find("VOLUME") == 0 && so.visible_lines(v)[0].find("100 PCT") != std::string::npos, "volume shows 100 by default");
+            expect(so.visible_lines(v)[0].find("MASTER VOLUME") == 0 && so.visible_lines(v)[0].find("100 PCT") != std::string::npos, "volume shows 100 by default");
             const Result down = so.key(Key::Left, v);
             expect(down.cmd == Cmd::Volume && down.delta == -1, "Left lowers the volume");
             so.key(Key::Down, v);
@@ -676,8 +678,8 @@ int main(int argc, char **argv) {
         Menu am;
         Model v;
         am.open();
-        for (int i = 0; i < 6; ++i) am.key(Key::Down, v);
-        expect(am.visible_lines(v)[am.cursor()] == "ACHIEVEMENTS", "the main page has an ACHIEVEMENTS item after DISPLAY");
+        for (int i = 0; i < 7; ++i) am.key(Key::Down, v);
+        expect(am.visible_lines(v)[am.cursor()] == "ACHIEVEMENTS", "the main page has an ACHIEVEMENTS item");
         am.key(Key::Enter, v);
         expect(am.page() == 7, "Enter opens page 7");
         auto ls = am.visible_lines(v);
@@ -784,7 +786,7 @@ int main(int argc, char **argv) {
     // X06: pause on focus loss: the menu item, the saved setting, Purist
     {
         Model fm;
-        expect(value_text(Cmd::FocusPause, fm) == "ON" && label_of(Cmd::FocusPause) == "FOCUS LOSS PAUSE", "X06: on by default, labelled");
+        expect(value_text(Cmd::FocusPause, fm) == "ON" && label_of(Cmd::FocusPause) == "PAUSE WHEN LEFT", "X06: on by default, labelled");
         expect(label_of(Cmd::FocusPause).size() + value_text(Cmd::FocusPause, fm).size() <= 24, "X06: the line fits the menu");
         fm.pause_focus = false;
         expect(value_text(Cmd::FocusPause, fm) == "OFF", "X06: off shows OFF");
@@ -794,9 +796,9 @@ int main(int argc, char **argv) {
         fmn.key(Key::Enter, fm);
         bool found = false;
         for (const std::string &l : fmn.visible_lines(fm))
-            if (l.find("FOCUS LOSS PAUSE") == 0) found = true;
-        expect(found, "X06: the item is on the Controls page");
-        for (int i = 0; i < 6; ++i) { fmn.key(Key::Down, fm); }
+            if (l.find("PAUSE WHEN LEFT") == 0) found = true;
+        expect(found, "X06: the item is on the Graphics page");
+        for (int i = 0; i < 13; ++i) { fmn.key(Key::Down, fm); }
         expect(fmn.cursor() == 13 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
         Model pm;
         pm.purist = true;

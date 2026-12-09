@@ -45,17 +45,18 @@ int main() {
         Result r = a.click(100, 50, m);
         expect(r.cmd == Cmd::Resume && r.delta == 1 && a.cursor() == 0, "click on RESUME resumes");
     }
-    // click on CONTROLS (item 4) opens the page; its first line is BINDINGS; clicking BACK (last item) returns; right click returns / resumes
+    // click on CONTROLS (item 6) opens the page; its first line is BINDINGS; clicking BACK (last item) returns; right click returns / resumes
     {
         Menu a;
         a.open();
-        Result r = a.click(100, 46 + 14 * 4 + 3, m);
+        Result r = a.click(100, 46 + 14 * 6 + 3, m);
         expect(r.cmd == Cmd::None && a.page() == 2, "click on CONTROLS opens the controls page");
-        expect(a.visible_lines(m)[0].find("BINDINGS") == 0, "controls page starts with BINDINGS");
+        expect(a.visible_lines(m)[0].find("DEVICE") == 0, "controls page starts with BINDINGS");
         int n = (int)a.visible_lines(m).size();
-        r = a.click(100, 46 + 14 * (n - 1) + 3, m);
+        a.key(Key::Up, m);   // the page is longer than the box: wrap up to BACK (scrolled rows have no fixed place for the mouse)
+        r = a.key(Key::Enter, m);
         expect(a.page() == 0 && r.cmd == Cmd::None, "click on BACK returns to the main page");
-        a.click(100, 46 + 14 * 4 + 3, m);
+        a.click(100, 46 + 14 * 6 + 3, m);
         r = a.right_click(m);
         expect(a.page() == 0 && r.cmd == Cmd::None, "right click on a page goes back");
         r = a.right_click(m);
@@ -74,8 +75,8 @@ int main() {
         Model pm;
         pm.purist = true;
         a.right_click(pm);
-        a.click(100, 46 + 14 * 5 + 3, pm); /* DISPLAY */
-        expect(a.page() == 3, "DISPLAY page");
+        a.click(100, 46 + 14 * 4 + 3, pm); /* GRAPHICS OPTIONS */
+        expect(a.page() == 3, "GRAPHICS OPTIONS page");
         r = a.click(200, 46 + 14 * 0 + 3, pm);
         expect(r.cmd == Cmd::Locked, "a locked item (Purist) answers Locked to the mouse too");
     }

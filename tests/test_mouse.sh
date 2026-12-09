@@ -17,7 +17,7 @@ S=$(( WIDTH * 1000 / 352 ))                        # window pixels per picture p
 at() { xdotool mousemove $(( X + $1 * S / 1000 )) $(( Y + $2 * S / 1000 )); sleep 0.4; }      # picture coordinates
 row() { echo $(( 46 + 14 * $1 + 6 )); }
 at 100 $(row 5); sleep 0.1
-at 100 $(row 2); at 100 $(row 4)
+at 100 $(row 2); at 100 $(row 6)
 import -window $W $D/hover_controls.png 2>/dev/null
 xdotool click 1; sleep 0.6
 import -window $W $D/controls_page.png 2>/dev/null
@@ -26,10 +26,10 @@ at 100 $(row 5); xdotool click 1; sleep 0.6; xdotool click 3; sleep 0.6
 chk "right click on a page goes back (no menu close yet)" "$(xdotool getwindowname $W)" "PacArcadeComp - MENU"
 at 100 $(row 0); xdotool click 3; sleep 1; chk "right click on the main page closes the menu" "$(xdotool getwindowname $W)" "PacArcadeComp"
 kill $P 2>/dev/null; wait $P 2>/dev/null; sleep 1
-chk "hover over row 5 (DISPLAY) selected it (at least once)" "$([ $(grep -c 'mouse on item 5 of page 0' $D/a.txt) -ge 1 ] && echo yes)" yes
-chk "hover follows the pointer (row 4)" "$(grep -c 'mouse on item 4 of page 0' $D/a.txt)" 1
+chk "hover over row 5 (SOUND) selected it (at least once)" "$([ $(grep -c 'mouse on item 5 of page 0' $D/a.txt) -ge 1 ] && echo yes)" yes
+chk "hover follows the pointer (row 6)" "$(grep -c 'mouse on item 6 of page 0' $D/a.txt)" 1
 chk "click opens CONTROLS (page 2)" "$(grep -c 'mouse click on item 0 (page 2)' $D/a.txt)" 1
-chk "click on BACK returns to the main page (its cursor is back on CONTROLS, row 4)" "$(grep -c 'mouse click on item 4 (page 0)' $D/a.txt)" 1
+chk "click on BACK returns to the main page (its cursor is back on CONTROLS, row 6)" "$(grep -c 'mouse click on item 6 (page 0)' $D/a.txt)" 1
 chk "pointer shown while the menu was open" "$(grep -c 'mouse pointer shown' $D/a.txt)" 1
 chk "pointer hidden again when it closed (and at the start)" "$(grep -c 'mouse pointer hidden' $D/a.txt)" 2
 [ $fail = 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }
