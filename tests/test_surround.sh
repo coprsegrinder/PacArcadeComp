@@ -3,6 +3,7 @@
 # the cabinet look fills the area around the picture exactly as computed, black mode stays black, Purist stays black, the picture's place and size are the same in both modes, (3) a window that is exactly
 # the picture's size shows the same picture in both modes, (4) Esc > DISPLAY > SURROUND with the keyboard and settings.cfg, (5) replay hashes identical with the cabinet on.
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 D=build/x44; mkdir -p $D; rm -rf $D/w; mkdir -p $D/w; fail=0
 chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }

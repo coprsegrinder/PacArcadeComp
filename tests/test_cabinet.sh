@@ -3,6 +3,7 @@
 # a made-up surround.png next to the program replaces it; bad files (damaged, too small, interlaced, text) give a log line and fall back to the generated cabinet; Purist and Surround Black ignore the file;
 # (3) replay hashes identical with the cabinet and with an own picture.
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 D=build/x45; mkdir -p $D; rm -rf $D/w $D/app; mkdir -p $D/w $D/app; fail=0
 chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }

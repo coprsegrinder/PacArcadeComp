@@ -1,6 +1,7 @@
 #!/bin/sh
 # X48: integration checks without a window: settings file tidy and round trip, Purist table, and every key the program reacts to is listed in the help panel.
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 D=build/x48; mkdir -p $D; fail=0
 chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }

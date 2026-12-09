@@ -3,6 +3,7 @@
 # replay is identical at 30, 60, 144 and unlocked, (3) real window: FRAME RATE stepped in the DISPLAY menu with the keyboard,
 # the log and settings.cfg say what was chosen, a restart shows the same values, (4) the log says what each rate does on this screen.
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 D=build/x211; mkdir -p $D; rm -rf $D/w; mkdir -p $D/w; fail=0
 chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }

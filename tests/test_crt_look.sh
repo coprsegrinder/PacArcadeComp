@@ -2,6 +2,7 @@
 # X43: CRT presets. (1) unit test (table values, matching, stepping, menu value, Purist lock), (2) real window: Esc > DISPLAY > CRT LOOK stepped with the keyboard, the log says which values each preset
 # set and settings.cfg holds them, a restart shows them again, (3) the replay hashes are identical with the Old TV look on (the full proof is tests/test_purist.sh and tests/test_replay.sh).
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 D=build/x43; mkdir -p $D; rm -rf $D/w; mkdir -p $D/w; fail=0
 chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 mkdir -p build/s34

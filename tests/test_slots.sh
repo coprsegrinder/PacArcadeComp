@@ -3,6 +3,7 @@
 # Esc > SAVE STATE > slot 3, play on, Esc > LOAD STATE > slot 3 (back at the saved moment: same score), an empty slot, F2 / F4 on slot 1, the old quicksave.sav read as slot 1,
 # Purist locked. Needs roms/pacman.zip, the built app, xdotool, ImageMagick (import).
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 D=build/x12; mkdir -p $D
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
 g++ -std=c++17 -O2 -Wall -Wextra -DMINIZ_NO_STDIO -DMINIZ_NO_TIME tests/test_slots.cpp src/board/inputs.cpp src/board/romset.cpp src/board/machine.cpp src/board/bus.cpp src/audio/wsg.cpp \

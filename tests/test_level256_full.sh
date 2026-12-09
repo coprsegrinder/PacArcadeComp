@@ -10,6 +10,7 @@
 # Total about 2 minutes (5 with --pixels), so it is NOT part of tests/run_all.sh. Needs the ROM (roms/pacman.zip), g++ and build/app/miniz*.o (from the app build).
 # Usage: sh tests/test_level256_full.sh [--no-mame | --pixels]
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 W=build/s30a; mkdir -p "$W" docs/evidence
 [ -f roms/pacman.zip ] || { echo "FAIL: roms/pacman.zip missing"; exit 2; }
 [ -f build/app/miniz.o ] || { echo "FAIL: build/app/miniz*.o missing (build the app once first)"; exit 2; }

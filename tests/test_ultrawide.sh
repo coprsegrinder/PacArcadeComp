@@ -2,6 +2,7 @@
 # X46: Surround Ambient. (1) unit test of the averaging grid, (2) real windows at 21:9 (2560x1080) and 32:9 (3840x1080) and 16:9: the sides show a dark blurred glow of the picture, Black stays black,
 # Purist stays black, the picture's place and size are the same in every mode, (3) frame-time comparison Black / Ambient, (4) menu cycle Black > Cabinet > Ambient > Black and settings.cfg, (5) replay hashes identical.
 cd "$(dirname "$0")/.." || exit 2
+[ -f build/app/miniz_zip.o ] || sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }   # the miniz objects come from the app build
 D=build/x46; mkdir -p $D; rm -rf $D/w; mkdir -p $D/w; fail=0
 chk() { if [ "$2" = "$3" ]; then echo "  ok: $1 ($2)"; else echo "  FAIL: $1 (got \"$2\", wanted \"$3\")"; fail=1; fi; }
 sh tools/build_app.sh >/dev/null || { echo "FAIL: build app"; exit 1; }
