@@ -3,6 +3,8 @@
 Version numbers follow `major.minor.patch`. The exe's version is set in `dist/res/app.rc` and `tools/package.sh`.
 
 ## Unreleased
+- **Vibration names:** the vibration levels read OFF / LIGHT / HEAVY, as in the other Pac-Man ports (FULL was renamed HEAVY; an older settings file that says `full` still works).
+- **Really quit?:** Esc > QUIT GAME asks first: press Enter a second time to quit (the window's close button still closes at once).
 - **Sharp on scaled screens:** Windows no longer enlarges (and blurs) the picture when its display scaling is above 100 %; the first window is correspondingly smaller there.
 - **Window:** the window comes back where it was and at its size, and full screen stays full screen (`fullscreen`, `window_x`, `window_y`, `window_w`, `window_h` in settings.cfg; not with `--purist`, `--shot` or `--measure`; `--scale` wins over the saved size).
 - **Sound:** Esc > SOUND has VOLUME (0 to 100 %, standard 100) and MUTE, both saved (`volume`, `mute`; 24 settings). The main page has 12 rows.

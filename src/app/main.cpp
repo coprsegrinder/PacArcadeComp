@@ -1520,7 +1520,7 @@ int main(int argc, char **argv) {
     // ---- S34: the menu. Every function key and every menu item goes through do_cmd, so they always do the same thing.
     menu::Menu mn;
     menu::Model model;
-    int reset_armed = 0;   // S34E: 0 nothing asked, 1 DISPLAY reset asked, 2 GAME OPTIONS reset asked (the first Enter on a RESET TO DEFAULTS item arms it, the second one does it (opening or closing the menu disarms it)
+    int reset_armed = 0;   // S34E: 0 nothing asked, 1 DISPLAY reset asked, 2 GAME OPTIONS reset asked, 3 VANILLA asked, 4 QUIT GAME asked (the first Enter on a RESET TO DEFAULTS item arms it, the second one does it (opening or closing the menu disarms it)
     auto fill_model = [&]() {
         model.purist = purist;
         model.scanlines = scanlines;
@@ -1707,7 +1707,7 @@ int main(int argc, char **argv) {
         };
     auto do_cmd = [&](menu::Cmd c, int delta) {
         using menu::Cmd;
-        if (c != Cmd::ResetDisplay && c != Cmd::ResetGame && c != Cmd::Vanilla) reset_armed = 0;
+        if (c != Cmd::ResetDisplay && c != Cmd::ResetGame && c != Cmd::Vanilla && c != Cmd::Quit) reset_armed = 0;
         fill_model();
         if (menu::locked(c, model)) {
             mn.note = vanilla ? "LOCKED BY VANILLA" : "LOCKED (TEST FLAG)";
@@ -2032,6 +2032,13 @@ int main(int argc, char **argv) {
             break;
         }
         case Cmd::Quit:
+            if (reset_armed != 4) {   // G16: "really quit?": the first Enter asks, the second one quits (any other item, or closing the menu, takes the question back)
+                reset_armed = 4;
+                mn.note = "ENTER AGAIN TO QUIT";
+                say("Menu: press Enter again on QUIT GAME to quit");
+                break;
+            }
+            reset_armed = 0;
             running = false;
             say("Menu: quit");
             break;

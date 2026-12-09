@@ -47,7 +47,7 @@ The release folder also contains `REPORT-A-PROBLEM.bat`: start the game with it 
 **Play (Esc menu)**
 - Resume, **Save state** (F2) and **Load state** (F4), eight save slots with a picker, **Rewind** (Backspace).
 - **Game options**: lives (1, 2, 3 or 5), bonus life (10000, 15000, 20000 or none), difficulty (normal/hard) and ghost names (normal/alternate): the arcade's own DIP-switch settings.
-- Restart game, quit game, saved high score.
+- Restart game, quit game (asks "enter again to quit"), saved high score.
 
 **Display (Esc > DISPLAY)**
 - Window or full screen (F11), integer or fill scaling (F8), optional window frame (F7), ultrawide screens.
