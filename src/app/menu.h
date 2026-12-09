@@ -42,6 +42,8 @@ enum class Cmd {
     PadSymbols,
     FocusPause,
     Hints,
+    ControlDevice, // the Controls page: which device's bindings are listed (keyboard / pad)
+    BindRow,       // a read-only line of that list
     Lightbar,
     RunSummary,
     CrtMask,
@@ -99,6 +101,8 @@ struct Model {
     bool mute = false;
     unsigned long long ach_mask = 0;            // X25: which achievements are unlocked (bit = achievements::Id)
     std::string slot_line[8];                   // X12: the eight save slots as the pickers show them (state::slot_line), "" = not filled in
+    int control_device = 0;             // the Controls page: 0 keyboard, 1 pad
+    std::string pad_view[7];            // the pad side of the seven game commands, for the Controls page list
     std::string bind_line[7];                   // S34A: one line per command for the help panel ("COIN  5"), from binding_lines()
 };
 struct Result {
@@ -191,6 +195,7 @@ bool help_pin_at(int px, int py);
 std::string display_key(int scancode); // "UP", "LEFT SHIFT", "KEYPAD 5", "COMMA" ... ("-" for none)
 std::string display_pad(int button);   // "BACK", "START", "A", "LB" ... ("-" for none)
 void binding_lines(const controls::Bindings &b, std::string out[7]);
+void pad_view_lines(const controls::Bindings &b, std::string out[7]); // "DPAD / STICK" for the four moves, the pad button for COIN, START1, START2
 void binding_keycaps(const controls::Bindings &b, std::string out[7][2]); // X08: for Model::key_cap      // for Model::bind_line
 void pad_names(const controls::Bindings &b, std::string out[5]);          // for Model::pad_name
 void pad_buttons(const controls::Bindings &b, int out[5]);                // for Model::pad_btn

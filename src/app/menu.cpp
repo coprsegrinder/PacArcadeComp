@@ -28,9 +28,10 @@ static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd
                              {"WRITE RULES FILE", Cmd::WriteRules, -1}, {"BACK", Cmd::None, -1}};
 static const Item kCheats[] = {{"INVINCIBLE", Cmd::CheatInvincible, -1}, {"BACK", Cmd::None, -1}};   // page 8: cheats (not part of the game options; session only)
 static const Item kSound[] = {{"VOLUME", Cmd::Volume, -1}, {"MUTE", Cmd::Mute, -1}, {"BACK", Cmd::None, -1}};   // page 9
-static const Item kControls[] = {{"BINDINGS", Cmd::Bindings, -1},
-                                 {"CHANGE KEYS F9", Cmd::Keys, -1},
-                                 {"CHANGE PAD F10", Cmd::Pad, -1},
+static const Item kControls[] = {{"DEVICE", Cmd::ControlDevice, -1},   // the standard layout of the Controls page: the device, its bindings, CHANGE BINDINGS under them, then the rest
+                                 {"UP", Cmd::BindRow, -2},      {"DOWN", Cmd::BindRow, -2},   {"LEFT", Cmd::BindRow, -2},   {"RIGHT", Cmd::BindRow, -2},
+                                 {"COIN", Cmd::BindRow, -2},    {"START1", Cmd::BindRow, -2}, {"START2", Cmd::BindRow, -2},
+                                 {"CHANGE BINDINGS F9", Cmd::Bindings, -1},
                                  {"RESET KEYS F12", Cmd::ResetControls, -1},
                                  {"ONE BUTTON START", Cmd::OneButton, -1},
                                  {"VIBRATION", Cmd::Vibration, -1},
@@ -129,6 +130,7 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Curve: return m.purist || m.curve == 0 ? "OFF" : m.curve == 1 ? "LIGHT" : "STRONG";
     case Cmd::Glow: return m.purist || m.glow == 0 ? "OFF" : m.glow == 1 ? "LIGHT" : "STRONG";
     case Cmd::CrtMask: return m.purist || m.crt_mask == 0 ? "OFF" : m.crt_mask == 1 ? "LIGHT" : "STRONG";
+    case Cmd::ControlDevice: return m.control_device == 1 ? "PAD" : "KEYBOARD";
     case Cmd::Hints: return m.hints == 1 ? "KEYBOARD" : m.hints == 2 ? "PAD" : "AUTO";
     case Cmd::FrameRate: return m.purist ? "60" : fps_value(m.fps) == 0 ? "UNLOCKED" : std::to_string(fps_value(m.fps));
     case Cmd::Scanlines: return onoff(m.scanlines && !m.purist);
@@ -145,7 +147,7 @@ std::string value_text(Cmd c, const Model &m) {
 }
 
 static bool is_choice(Cmd c) {
-    return c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
+    return c == Cmd::ControlDevice || c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
            c == Cmd::FocusPause || c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve ||
            c == Cmd::CrtLook || c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Frame || c == Cmd::Scaling ||
            c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute;
@@ -189,11 +191,11 @@ Result Menu::key(Key k, const Model &m) {
     int &c = cur_[page_];
     Result r;
     if (k == Key::Up) {
-        c = (c + n - 1) % n;
+        do c = (c + n - 1) % n; while (page_ == 2 && it[c].sub == -2);   // the read-only binding lines are skipped
         return r;
     }
     if (k == Key::Down) {
-        c = (c + 1) % n;
+        do c = (c + 1) % n; while (page_ == 2 && it[c].sub == -2);
         return r;
     }
     if (k == Key::Back) {
@@ -253,6 +255,11 @@ std::vector<std::string> Menu::visible_lines(const Model &m) const {
     const Item *it = items_of(page_, &n);
     for (int i = 0; i < n; ++i) {
         std::string s = it[i].label, val = value_text(it[i].cmd, m);
+        if (it[i].cmd == Cmd::BindRow && i >= 1 && i <= 7) {   // the bindings of the device shown (the Controls page)
+            const int a = i - 1;
+            if (m.control_device == 1) val = m.pad_view[a];
+            else val = m.key_cap[a][0].empty() ? std::string("-") : m.key_cap[a][0] + (m.key_cap[a][1].empty() ? std::string() : " " + m.key_cap[a][1]);
+        }
         if ((it[i].cmd == Cmd::SaveSlot || it[i].cmd == Cmd::LoadSlot) && i < 8) {
             s = m.slot_line[i].empty() ? std::to_string(i + 1) + " EMPTY" : m.slot_line[i];
             val.clear();
@@ -701,6 +708,9 @@ void binding_keycaps(const controls::Bindings &b, std::string out[7][2]) {
             std::string n = display_key(b.key[i][k]);
             out[i][k] = n == "-" ? "" : clip(n, 7);
         }
+}
+void pad_view_lines(const controls::Bindings &b, std::string out[7]) {
+    for (int i = 0; i < 7; ++i) out[i] = i < controls::Coin ? (i < 4 ? "DPAD / STICK" : "") : display_pad(b.pad[i - controls::Coin]);
 }
 void pad_names(const controls::Bindings &b, std::string out[5]) {
     for (int i = 0; i < 5; ++i) {

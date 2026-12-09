@@ -902,6 +902,7 @@ int main(int argc, char **argv) {
     bool lb_led = false;
     long lb_sends = 0;         // X09: the pad's light bar
     int hints_pref = st.hints; // X08: 0 auto, 1 keyboard, 2 pad
+    int control_device = 0; // the Controls page: which device's bindings are listed (0 keyboard, 1 pad); not saved
     bool pause_focus_pref = st.pause_focus, focus_paused = false;
     int volume_pref = st.volume; // tenths
     bool mute_pref = st.mute;
@@ -1549,6 +1550,8 @@ int main(int argc, char **argv) {
         model.assist = keeper.assisted() ? keeper.rule().label() : std::string();
         model.pending = dip_effective().to_byte() != applied_dip.to_byte();
         menu::binding_lines(bind, model.bind_line);
+        menu::pad_view_lines(bind, model.pad_view);
+        model.control_device = control_device;
         menu::pad_names(bind, model.pad_name);
         menu::pad_buttons(bind, model.pad_btn);
         model.pad_type = pad_type_now();
@@ -1800,7 +1803,8 @@ int main(int argc, char **argv) {
                 paused = true;
             }
             bed_from_hotkey = !was_open;
-            bed.begin(bind, c == Cmd::Pad && pad ? (int)controls::Coin : 0, c == Cmd::Pad && pad ? 2 : 0);
+            const bool on_pad = pad && (c == Cmd::Pad || (c == Cmd::Bindings && control_device == 1));   // the Controls page's device row decides which column the screen opens on
+            bed.begin(bind, on_pad ? (int)controls::Coin : 0, on_pad ? 2 : 0);
             force_redraw = true;
             set_title("PacArcadeComp - BINDINGS");
             say("Controls: bindings screen opened");
@@ -1903,6 +1907,9 @@ int main(int argc, char **argv) {
             lightbar_pref = !lightbar_pref;
             persist();
             say(std::string("Controls: light bar ") + (lightbar_pref ? "on" : "off"));
+            break;
+        case Cmd::ControlDevice:
+            control_device = 1 - control_device;
             break;
         case Cmd::Hints:
             hints_pref = (hints_pref + 1) % 3;

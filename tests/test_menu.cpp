@@ -80,7 +80,7 @@ int main(int argc, char **argv) {
         Cmd c;
         const char *k;
     } fks[] = {{Cmd::SaveState, "F2"}, {Cmd::LoadState, "F4"}, {Cmd::Scanlines, "F5"},   {Cmd::Pacing, "F6"},        {Cmd::Frame, "F7"},
-               {Cmd::Scaling, "F8"},   {Cmd::Keys, "F9"},      {Cmd::Pad, "F10"},    {Cmd::FullScreen, "F11"}, {Cmd::ResetControls, "F12"}};
+               {Cmd::Scaling, "F8"},   {Cmd::Bindings, "F9"},  {Cmd::FullScreen, "F11"}, {Cmd::ResetControls, "F12"}};
     for (const FK &f : fks) expect(label_of(f.c).find(f.k) != std::string::npos, std::string("menu item for ") + f.k + " is labelled with it (" + label_of(f.c) + ")");
     // values
     m.lives = 3;
@@ -205,8 +205,7 @@ int main(int argc, char **argv) {
         mv.open();
         for (int i = 0; i < 4; ++i) mv.key(Key::Down, v);
         mv.key(Key::Enter, v);                            // CONTROLS
-        for (int i = 0; i < 4; ++i) mv.key(Key::Down, v); // BINDINGS, CHANGE KEYS, CHANGE PAD, RESET KEYS -> ONE BUTTON START
-        mv.key(Key::Down, v);
+        for (int i = 0; i < 4; ++i) mv.key(Key::Down, v); // DEVICE -> CHANGE BINDINGS (the list is skipped), RESET KEYS, ONE BUTTON START, VIBRATION
         Result r = mv.key(Key::Right, v);
         expect(r.cmd == Cmd::Vibration && r.delta == 1, "S34R: Right on VIBRATION cycles it forward");
         r = mv.key(Key::Left, v);
@@ -257,7 +256,7 @@ int main(int argc, char **argv) {
         mv.open();
         for (int i = 0; i < 4; ++i) mv.key(Key::Down, v);
         mv.key(Key::Enter, v);
-        for (int i = 0; i < 6; ++i) mv.key(Key::Down, v); // CONTROLS page, PAD SYMBOLS is the 7th item
+        for (int i = 0; i < 5; ++i) mv.key(Key::Down, v); // CONTROLS page: CHANGE BINDINGS, RESET KEYS, ONE BUTTON START, VIBRATION, PAD SYMBOLS
         Result r = mv.key(Key::Right, v);
         expect(r.cmd == Cmd::PadSymbols && r.delta == 1, "S34C: Right on PAD SYMBOLS cycles it");
     }
@@ -511,8 +510,23 @@ int main(int argc, char **argv) {
         mm.key(Key::Down, Model());
         mm.key(Key::Down, Model());
         mm.key(Key::Enter, Model());
-        expect(mm.page() == 2 && mm.visible_lines(Model())[0].find("BINDINGS") == 0, "Controls page starts with BINDINGS");
-        mm.key(Key::Right, Model());
+        expect(mm.page() == 2 && mm.visible_lines(Model())[0].find("DEVICE") == 0 && mm.visible_lines(Model())[0].find("KEYBOARD") != std::string::npos, "Controls page starts with the DEVICE row, the keyboard shown");
+        {   // the standard layout: Device, the bindings of that device, CHANGE BINDINGS under them; the read-only lines are skipped by Up and Down
+            Model km;
+            km.key_cap[0][0] = "UP"; km.key_cap[0][1] = "W"; km.pad_view[0] = "DPAD / STICK"; km.pad_view[4] = "BACK";
+            std::vector<std::string> lines = mm.visible_lines(km);
+            expect(lines[1].find("UP") == 0 && lines[1].find("UP W") != std::string::npos && lines[8].find("CHANGE BINDINGS") == 0, "the bindings are listed, CHANGE BINDINGS is under the list");
+            km.control_device = 1;
+            lines = mm.visible_lines(km);
+            expect(lines[1].find("DPAD / STICK") != std::string::npos && lines[5].find("BACK") != std::string::npos && lines[0].find("PAD") != std::string::npos, "the pad's bindings are listed when the pad is shown");
+            mm.key(Key::Down, km);
+            std::vector<std::string> after = mm.visible_lines(km);
+            Result rr = mm.key(Key::Enter, km);
+            expect(rr.cmd == Cmd::Bindings, "Down from DEVICE skips the list: it lands on CHANGE BINDINGS");
+            mm.key(Key::Up, km);
+            rr = mm.key(Key::Right, km);
+            expect(rr.cmd == Cmd::ControlDevice, "Right on DEVICE changes the device");
+        }
     }
     // S34B: pad hints in the menu and the help panel
     {
@@ -782,8 +796,8 @@ int main(int argc, char **argv) {
         for (const std::string &l : fmn.visible_lines(fm))
             if (l.find("FOCUS LOSS PAUSE") == 0) found = true;
         expect(found, "X06: the item is on the Controls page");
-        for (int i = 0; i < 7; ++i) { fmn.key(Key::Down, fm); }
-        expect(fmn.cursor() == 7 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
+        for (int i = 0; i < 6; ++i) { fmn.key(Key::Down, fm); }
+        expect(fmn.cursor() == 13 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
         Model pm;
         pm.purist = true;
         expect(locked(Cmd::FocusPause, pm) && value_text(Cmd::FocusPause, pm) == "OFF", "X06: locked and OFF in Purist mode");
