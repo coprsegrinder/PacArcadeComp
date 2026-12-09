@@ -26,7 +26,7 @@ PacArcadeComp contains a software copy of the arcade machine's board (the memory
 
 You need: a Windows 10 or 11 PC (64-bit) and your own `pacman.zip` ROM set (the file you may legally use; the program checks that it is the right one and never changes, copies or uploads it).
 
-1. Open the **[Releases](../../releases)** page of this repository and download `PacArcadeComp-2.0.0-win64.zip` (under "Assets").
+1. Open the **[Releases](../../releases)** page of this repository and download `PacArcadeComp-2.1.0-win64.zip` (under "Assets").
 2. Right-click the downloaded zip, choose **Extract All...** and extract it somewhere (your Desktop is fine). Do **not** run the program from inside the zip.
 3. Copy your `pacman.zip` into the extracted `PacArcadeComp` folder, **next to `PacArcadeComp.exe`**.
 4. Double-click `PacArcadeComp.exe`.

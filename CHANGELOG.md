@@ -3,6 +3,7 @@
 Version numbers follow `major.minor.patch`. The exe's version is set in `dist/res/app.rc` and `tools/package.sh`.
 
 ## Unreleased
+- **Sharp on scaled screens:** Windows no longer enlarges (and blurs) the picture when its display scaling is above 100 %; the first window is correspondingly smaller there.
 - **Window:** the window comes back where it was and at its size, and full screen stays full screen (`fullscreen`, `window_x`, `window_y`, `window_w`, `window_h` in settings.cfg; not with `--purist`, `--shot` or `--measure`; `--scale` wins over the saved size).
 - **Sound:** Esc > SOUND has VOLUME (0 to 100 %, standard 100) and MUTE, both saved (`volume`, `mute`; 24 settings). The main page has 12 rows.
 - **Controller pulled out:** the game now pauses, as it does when the window loses focus (any key goes on).

@@ -493,6 +493,7 @@ int main(int argc, char **argv) {
     const bool panel0 = help_pin;
 
     // ---- window
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2"); // real pixels on a scaled Windows screen, not a blurred enlargement
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_EVENTS) != 0) {
         say(std::string("SDL could not start: ") + SDL_GetError());
         write_report();
