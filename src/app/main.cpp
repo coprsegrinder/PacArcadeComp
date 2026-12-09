@@ -1438,6 +1438,7 @@ int main(int argc, char **argv) {
         int index;
         int value;
         bool done;
+        bool unplug = false; // "MS:u=1": the pretend pad is pulled out
     };
     std::vector<VAt> vat; // virtual pad changes at wall-clock milliseconds
     {
@@ -1451,6 +1452,10 @@ int main(int argc, char **argv) {
             size_t c = it.find(':'), q = it.find('=');
             if (c == std::string::npos || q == std::string::npos || q < c + 2) continue;
             char kind = it[c + 1];
+            if (kind == 'u') {
+                vat.push_back({std::atol(it.c_str()), false, 0, 0, false, true});
+                continue;
+            }
             if (kind != 'a' && kind != 'b') continue;
             vat.push_back({std::atol(it.c_str()), kind == 'a', std::atoi(it.c_str() + c + 2), std::atoi(it.c_str() + q + 1), false});
         }
@@ -2025,6 +2030,15 @@ int main(int argc, char **argv) {
         }
         if (!purist && lastdev.pad_type((int)pad_type_now())) lastdev_say();
         SDL_Event e;
+        // a controller that is pulled out during play pauses the game, like leaving the window does: the player may have lost it
+        auto pause_pad_lost = [&]() {
+            if (purist || o.scripted || replay_on || paused || mn.is_open() || bed.active()) return;
+            paused = true;
+            focus_paused = true;
+            force_redraw = true;
+            set_title("PacArcadeComp - PAUSED (PRESS ANY KEY)");
+            say("Gamepad: pulled out, the game is paused (press any key to go on)");
+        };
         while (SDL_PollEvent(&e)) {
             if (!purist) { // X07: only looks at the event
                 bool dch = false;
@@ -2086,6 +2100,7 @@ int main(int argc, char **argv) {
                     padName.clear();
                     announcer.forget();
                     say("Gamepad removed");
+                    pause_pad_lost();
                     pad_rewind_down = false;
                     trig.reset();
                     hx.silence();
@@ -2102,6 +2117,7 @@ int main(int argc, char **argv) {
                     padName.clear();
                     announcer.forget();
                     say("Gamepad removed");
+                    pause_pad_lost();
                     openPads();
                     announce_pad("Gamepad connected: ");
                 }
@@ -2299,6 +2315,11 @@ int main(int argc, char **argv) {
         for (auto &va : vat)
             if (!va.done && (long)(SDL_GetTicks() - t_start_ms) >= va.ms) {
                 va.done = true;
+                if (va.unplug) {
+                    for (int i = SDL_NumJoysticks() - 1; i >= 0; --i)
+                        if (SDL_JoystickIsVirtual(i)) SDL_JoystickDetachVirtual(i);
+                    continue;
+                }
                 SDL_Joystick *vj = pad ? SDL_GameControllerGetJoystick(pad) : nullptr;
                 if (vj) {
                     if (va.axis) SDL_JoystickSetVirtualAxis(vj, va.index, (Sint16)va.value);

@@ -34,6 +34,13 @@ chk "option off: focus loss does not pause" "$T4" "PacArcadeComp"
 chk "Purist: focus loss does not pause" "$T5" "PacArcadeComp"
 chk "log: paused once, went on once" "$(grep -c 'Focus: the window lost focus' $D/on/r.txt)/$(grep -c 'Focus: going on' $D/on/r.txt)" "1/1"
 chk "log: no focus pause with the option off" "$(grep -c 'Focus:' $D/off/r.txt)" 0
+# 5. a controller pulled out during play pauses (a pretend pad, unplugged after 4 s)
+mkdir -p $D/pad; rm -f $D/pad/*
+PU=$(run pad --pad-virtual 4000:u=1); sleep 3; WU=$(win $PU); T6=$(title $WU); sleep 3; T7=$(title $WU); xdotool windowfocus $WU; xdotool key --window $WU space; sleep 1; T8=$(title $WU)
+kill $PU 2>/dev/null; wait $PU 2>/dev/null
+chk "pad connected: running" "$T6" "PacArcadeComp"
+chk "pad pulled out: the game pauses" "$T7" "PacArcadeComp - PAUSED (PRESS ANY KEY)"
+chk "any key goes on after it" "$T8" "PacArcadeComp"
 # the machine really stood still while paused: far fewer ticks than the 60.6 per second of running time
 secs=$(sed -n 's/^Ran \([0-9.]*\) s.*/\1/p' $D/on/r.txt | tail -1); ticks=$(sed -n 's/^Ran [0-9.]* s: \([0-9]*\) machine ticks.*/\1/p' $D/on/r.txt | tail -1)
 echo "  (run: $secs s, $ticks machine ticks)"
