@@ -54,6 +54,7 @@ enum class Cmd {
     LoadSlot,
     Rules,      // T02i: RULES ORIGINAL / READABLE
     CheatInvincible, // the INVINCIBLE test cheat (an assist; Esc > CHEATS)
+    Vanilla,    // VANILLA ON / OFF: nothing that changes how the game plays
     WriteRules, // T02i: write the standard rules.cfg for modders
     Locked
 };
@@ -94,6 +95,7 @@ struct Model {
     std::string pad_name[5];                    // S34B: pad button for MENU, PAUSE, SAVE, LOAD, REWIND ("" = none), from binding_lines()
     int ach_have[24] = {0}, ach_need[24] = {0}; // X29: progress of the achievements that have a count (need 0 = none), in the game that is running
     bool cheat_invincible = false;              // the INVINCIBLE test cheat is on (session only)
+    bool vanilla = false;                       // VANILLA: save states, rewind, cheats, rule mods and non-standard game settings are locked
     unsigned long long ach_mask = 0;            // X25: which achievements are unlocked (bit = achievements::Id)
     std::string slot_line[8];                   // X12: the eight save slots as the pickers show them (state::slot_line), "" = not filled in
     std::string bind_line[7];                   // S34A: one line per command for the help panel ("COIN  5"), from binding_lines()
@@ -120,6 +122,7 @@ struct Settings {
     int surround = 0;        // X44
     int pad_symbols = 0;     // S34C: 0 auto, 1 Xbox, 2 PS4, 3 PS5
     bool rules_readable = false; // T02i: key rules (original, readable)
+    bool vanilla = false;        // key vanilla (on, off)
 };
 bool load_settings(const std::string &path, Settings &s, std::string *problems); // false if there is no file
 bool save_settings(const std::string &path, const Settings &s, std::string *error);

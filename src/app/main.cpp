@@ -409,6 +409,7 @@ int main(int argc, char **argv) {
     }
     bool purist = o.purist, help_pin = st.help_pin;   // S34D: `purist` is only the test flag --purist now (Purist mode in the menu is the Reset to defaults button)
     bool rules_pref = o.rules_readable || st.rules_readable; // T02i: RULES READABLE chosen (command line or settings)
+    bool vanilla = st.vanilla; // VANILLA: the game plays with the standard settings and rules, and without save states, rewind or cheats
     if (use_settings && o.rules_file.empty()) { // T02i: rules.cfg next to the program, else in the settings folder
         const std::string settings_dir = settings_path.empty() ? std::string() : fsx::path(settings_path).parent_path().string();
         const std::string cands[2] = {o.exe_dir + "rules.cfg", settings_dir.empty() ? std::string() : (fsx::path(settings_dir) / "rules.cfg").string()}; // next to the program first
@@ -417,13 +418,13 @@ int main(int argc, char **argv) {
             if (c.empty() || !fsx::exists(c, ec)) continue;
             std::string pr, er;
             if (rules::load_file(c, rules::user_tuning(), &pr, &er)) {
-                say("Rules file: loaded " + c + (rules::user_tuning().active ? " (values differ from the standard: MODDED" + std::string(purist ? ", but Purist mode ignores it)" : ")") : " (all values standard)"));
+                say("Rules file: loaded " + c + (rules::user_tuning().active ? " (values differ from the standard: MODDED" + std::string(purist ? ", but Purist mode ignores it)" : vanilla ? ", but Vanilla ignores it)" : ")") : " (all values standard)"));
                 if (!pr.empty()) say("Rules file: some lines were ignored:\n" + pr);
                 break;
             }
         }
     }
-    auto rules_readable_now = [&]() { return !purist && (rules_pref || rules::user_tuning().active); };
+    auto rules_readable_now = [&]() { return !purist && !vanilla && (rules_pref || rules::user_tuning().active); };
     auto rules_table = [&]() -> const Machine::RuleHook * { rules::standard_only() = !rules_readable_now(); return rules::table_for(rules_readable_now()); }; // T02i (N49b: without the Z80 the original rules are the same table with the standard tuning)
     m.rules = rules_table(); // T02a: Purist mode always runs the original ROM routines
     say(rules_readable_now() ? (rules::user_tuning().active ? "Game rules: READABLE with a rules file (MODDED)" : "Game rules: READABLE (the proved readable rules in src/logic run instead of the ROM routines)") : "Game rules: original ROM routines"
@@ -440,7 +441,19 @@ int main(int argc, char **argv) {
     dip_chosen.bonus = (DipSettings::Bonus)st.bonus;
     dip_chosen.normal_difficulty = st.diff_normal;
     dip_chosen.normal_ghost_names = st.names_normal;
-    DipSettings applied_dip = dip_chosen; // what the machine was started with (the ROM reads the DIP switches only at power-on)
+    // The DIP switches the machine is to have: the player's choice, or the standard ones while VANILLA is on (the choice itself is kept).
+    auto dip_effective = [&]() -> DipSettings {
+        if (!vanilla) return dip_chosen;
+        const menu::Settings d;
+        DipSettings x;
+        x.lives = (DipSettings::Lives)d.lives;
+        x.bonus = (DipSettings::Bonus)d.bonus;
+        x.normal_difficulty = d.diff_normal;
+        x.normal_ghost_names = d.names_normal;
+        return x;
+    };
+    DipSettings applied_dip = dip_effective(); // what the machine was started with (the ROM reads the DIP switches only at power-on)
+    if (vanilla) say("Vanilla: ON (standard game settings and original rules; no save states, rewind or cheats)");
     // S34E: achievements count only while every GAME setting is at its standard value (what the running game really uses: the DIP switches the machine sees, m.bus.dsw1, and the rules).
     auto game_settings_standard = [&]() -> bool {
         const menu::Settings d;
@@ -449,7 +462,7 @@ int main(int argc, char **argv) {
         x.bonus = (DipSettings::Bonus)d.bonus;
         x.normal_difficulty = d.diff_normal;
         x.normal_ghost_names = d.names_normal;
-        return m.bus.dsw1 == x.to_byte() && rules_pref == d.rules_readable && !rules::user_tuning().active;
+        return m.bus.dsw1 == x.to_byte() && (vanilla || (rules_pref == d.rules_readable && !rules::user_tuning().active));
     };
     bool ach_settings_said = true;   // the last state of game_settings_standard() that was written to the log
     Replay rp;
@@ -1133,19 +1146,20 @@ int main(int argc, char **argv) {
     auto quick_save = [&]() { slot_save(1); };
     auto quick_load = [&]() { slot_load(1); };
     bool cheat_invincible = false;   // the INVINCIBLE test cheat (Esc > CHEATS > INVINCIBLE): session only, never saved; off in Purist mode and in scripted runs
+    auto play_aids = [&]() { return extras && !vanilla; }; // save states, rewind and cheats (the saved high score stays with `extras`)
     auto one_tick = [&]() { // one machine frame, with the S33 extras around it
-        if (extras) {
+        if (play_aids()) {
             state::capture(m, wsg, scratch_state);
             rewind.push(scratch_state);
         }
         {   // the INVINCIBLE test cheat: the ghost-touch code ignores ghosts that are not blue (ROM bytes for the original rules, the native copy for the readable rules)
-            const bool inv = cheat_invincible && extras;
+            const bool inv = cheat_invincible && play_aids();
             cheat::set_invincible(m.bus, inv);
             game::att::g_invincible = inv;
             if (inv && m.bus.read(0x4E00) == 3) keeper.note_assist(assist::kCheatHelp);   // a game that runs with the cheat on does not count
         }
-        if (dip_chosen.to_byte() != applied_dip.to_byte() && dipnow::quiet(m)) {   // S34D: lives, bonus life, difficulty or ghost names changed: at the attract screen they are put into the running game (no restart)
-            applied_dip = dip_chosen;
+        if (dip_effective().to_byte() != applied_dip.to_byte() && dipnow::quiet(m)) {   // S34D: lives, bonus life, difficulty or ghost names changed: at the attract screen they are put into the running game (no restart)
+            applied_dip = dip_effective();
             in.set_dip(applied_dip);
             char b[8];
             std::snprintf(b, sizeof b, "%02X", applied_dip.to_byte());
@@ -1170,7 +1184,7 @@ int main(int argc, char **argv) {
         if (!o.events_file.empty() && !purist) evr.feed(events::read_raw([&](unsigned a) { return (int)m.bus.read(a); }), (unsigned)ticks);
         if (extras) {
             keeper.after_tick(m);
-            if (!purist && rules::user_tuning().active) keeper.note_assist(assist::kModded); // T02i: a modded game does not count
+            if (!purist && !vanilla && rules::user_tuning().active) keeper.note_assist(assist::kModded); // T02i: a modded game does not count
             std::string msg = keeper.take_message();
             if (!msg.empty()) say(msg);
         }
@@ -1385,7 +1399,7 @@ int main(int argc, char **argv) {
             const std::string n = it.substr(c + 1);
             using menu::Cmd;
             const Cmd cm = n == "resetdisplay" ? Cmd::ResetDisplay : n == "resetgame" ? Cmd::ResetGame : n == "lives" ? Cmd::Lives : n == "bonus" ? Cmd::Bonus : n == "difficulty" ? Cmd::Difficulty : n == "names" ? Cmd::Names
-                         : n == "scanlines" ? Cmd::Scanlines : n == "rules" ? Cmd::Rules : n == "surround" ? Cmd::Surround : n == "restart" ? Cmd::Restart : Cmd::None;
+                         : n == "scanlines" ? Cmd::Scanlines : n == "rules" ? Cmd::Rules : n == "surround" ? Cmd::Surround : n == "restart" ? Cmd::Restart : n == "vanilla" ? Cmd::Vanilla : n == "savestate" ? Cmd::SaveState : n == "loadstate" ? Cmd::LoadState : Cmd::None;
             if (cm != Cmd::None) cmdat.push_back({std::atol(it.c_str()), cm, false});
         }
     }
@@ -1496,6 +1510,7 @@ int main(int argc, char **argv) {
         model.ach_mask = ach.mask();
         model.ach_blocked = !game_settings_standard();
         model.cheat_invincible = cheat_invincible;
+        model.vanilla = vanilla;
         for (int i = 0; i < achievements::kCount && i < 24; ++i) ach.progress(i, &model.ach_have[i], &model.ach_need[i]);
         model.hint_device = (int)lastdev.hint_device();
         for (int i = 0; i < 3; ++i) model.pad_game_btn[i] = bind.pad[i];
@@ -1507,7 +1522,7 @@ int main(int argc, char **argv) {
         model.rules_readable = rules_pref;
         model.rules_file = rules::user_tuning().active;
         model.assist = keeper.assisted() ? keeper.rule().label() : std::string();
-        model.pending = dip_chosen.to_byte() != applied_dip.to_byte();
+        model.pending = dip_effective().to_byte() != applied_dip.to_byte();
         menu::binding_lines(bind, model.bind_line);
         menu::pad_names(bind, model.pad_name);
         menu::pad_buttons(bind, model.pad_btn);
@@ -1539,6 +1554,7 @@ int main(int argc, char **argv) {
         x.diff_normal = dip_chosen.normal_difficulty;
         x.names_normal = dip_chosen.normal_ghost_names;
         x.rules_readable = rules_pref;
+        x.vanilla = vanilla;
         std::string e;
         if (!menu::save_settings(settings_path, x, &e)) say("Settings: could not save (" + e + ")");
     };
@@ -1558,7 +1574,7 @@ int main(int argc, char **argv) {
             new (&keeper) state::HighScoreKeeper(hs_path);
             start_assist = controls::StartAssist();
             rewind.clear();
-            applied_dip = dip_chosen;
+            applied_dip = dip_effective();
             in.set_dip(applied_dip);
             paused = false;
             rewinding = false;
@@ -1647,11 +1663,11 @@ int main(int argc, char **argv) {
         };
     auto do_cmd = [&](menu::Cmd c, int delta) {
         using menu::Cmd;
-        if (c != Cmd::ResetDisplay && c != Cmd::ResetGame) reset_armed = 0;
+        if (c != Cmd::ResetDisplay && c != Cmd::ResetGame && c != Cmd::Vanilla) reset_armed = 0;
         fill_model();
         if (menu::locked(c, model)) {
-            mn.note = "LOCKED (TEST FLAG)";
-            flash("that is switched off by the --purist test flag");
+            mn.note = vanilla ? "LOCKED BY VANILLA" : "LOCKED (TEST FLAG)";
+            flash(vanilla ? "that is switched off while Vanilla is on" : "that is switched off by the --purist test flag");
             return;
         }
         mn.note.clear();
@@ -1662,25 +1678,25 @@ int main(int argc, char **argv) {
             say("Menu: resumed");
             break;
         case Cmd::SaveState:
-            if (extras) {
+            if (play_aids()) {
                 quick_save();
                 mn.note = "STATE SAVED";
             } else say("State: saving is not available here");
             break;
         case Cmd::LoadState:
-            if (extras) {
+            if (play_aids()) {
                 quick_load();
                 if (mn.is_open()) close_menu();
             } else say("State: loading is not available here");
             break;
         case Cmd::SaveSlot:
-            if (extras && delta >= 1 && delta <= state::kSlots) {
+            if (play_aids() && delta >= 1 && delta <= state::kSlots) {
                 slot_save(delta);
                 mn.note = "SAVED TO SLOT " + std::to_string(delta);
             } else say("State: saving is not available here");
             break;
         case Cmd::LoadSlot:
-            if (extras && delta >= 1 && delta <= state::kSlots) {
+            if (play_aids() && delta >= 1 && delta <= state::kSlots) {
                 if (slot_load(delta)) close_menu();
                 else mn.note = "SLOT " + std::to_string(delta) + " IS EMPTY";
             } else say("State: loading is not available here");
@@ -1938,9 +1954,25 @@ int main(int argc, char **argv) {
             break;
         }
         case Cmd::Locked:
-            mn.note = "LOCKED (TEST FLAG)";
-            flash("that is switched off by the --purist test flag");
+            mn.note = vanilla ? "LOCKED BY VANILLA" : "LOCKED (TEST FLAG)";
+            flash(vanilla ? "that is switched off while Vanilla is on" : "that is switched off by the --purist test flag");
             break;
+        case Cmd::Vanilla: { // either way the machine restarts, so that no game is played partly with and partly without it
+            if (reset_armed != 3) {
+                reset_armed = 3;
+                mn.note = "ENTER AGAIN. RESTARTS";
+                say("Menu: press Enter again on VANILLA to switch it; THE GAME RESTARTS");
+                break;
+            }
+            reset_armed = 0;
+            vanilla = !vanilla;
+            cheat_invincible = false;
+            persist();
+            say(vanilla ? "Vanilla: ON (standard game settings and original rules; no save states, rewind or cheats)" : "Vanilla: off (your game settings apply again)");
+            restart_machine(vanilla ? "vanilla on" : "vanilla off");
+            close_menu();
+            break;
+        }
         case Cmd::Quit:
             running = false;
             say("Menu: quit");
@@ -2112,7 +2144,7 @@ int main(int argc, char **argv) {
                 bool down = e.type == SDL_CONTROLLERBUTTONDOWN;
                 if (pc == controls::PadCommand::Rewind) {
                     pad_rewind_down = down;
-                    if (down && !extras) flash("rewind is switched off in Purist mode");
+                    if (down && !play_aids()) flash(vanilla ? "rewind is switched off while Vanilla is on" : "rewind is switched off in Purist mode");
                 } else if (down && pc == controls::PadCommand::Menu) open_menu();
                 else if (down && pc == controls::PadCommand::Pause) {
                     paused = !paused;
@@ -2298,7 +2330,7 @@ int main(int argc, char **argv) {
                 for (int i = 0; i < 2; ++i)
                     if (bind.key[a][i] == SDL_SCANCODE_BACKSPACE) bs_bound = true;
             bool was_rewinding = rewinding;
-            rewinding = extras && !paused && !bed.active() && ((!bs_bound && SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_BACKSPACE]) || pad_rewind_down);
+            rewinding = play_aids() && !paused && !bed.active() && ((!bs_bound && SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_BACKSPACE]) || pad_rewind_down);
             if (rewinding && !was_rewinding) {
                 rewound_frames = 0;
                 say("State: rewinding (release Backspace or the pad button to play on)");

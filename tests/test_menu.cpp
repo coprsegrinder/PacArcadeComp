@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     // navigation: main page items in order, Down wraps, Enter on GAME OPTIONS opens page 1, Back returns, Back on the main page resumes
     expect(mn.page() == 0 && mn.cursor() == 0, "opens on the first item of the main page");
     expect(mn.key(Key::Enter, m).cmd == Cmd::Resume, "Enter on RESUME resumes");
-    expect(mn.key(Key::Up, m).cmd == Cmd::None && mn.cursor() == 9, "Up from the first item wraps to the last (QUIT GAME)");
+    expect(mn.key(Key::Up, m).cmd == Cmd::None && mn.cursor() == 10, "Up from the first item wraps to the last (QUIT GAME)");
     expect(mn.key(Key::Enter, m).cmd == Cmd::Quit, "Enter on QUIT GAME quits");
     mn.key(Key::Down, m);
     for (int i = 0; i < 3; ++i) mn.key(Key::Down, m);
@@ -105,6 +105,24 @@ int main(int argc, char **argv) {
         bool fg = false;
         for (int i = 0; i < 20 && !fg; ++i) { if (g.visible_lines(m)[g.cursor()] == "RESET TO DEFAULTS") fg = true; else g.key(Key::Down, m); }
         expect(g.page() == 1 && fg && g.key(Key::Enter, m).cmd == Cmd::ResetGame, "S34E: GAME OPTIONS has RESET TO DEFAULTS and Enter on it gives the game reset");
+    }
+    {   // VANILLA: what changes how the game plays is locked, the look and the pause are not
+        Model v;
+        v.vanilla = true;
+        for (Cmd c : {Cmd::SaveState, Cmd::LoadState, Cmd::SaveSlot, Cmd::LoadSlot, Cmd::CheatInvincible, Cmd::Lives, Cmd::Bonus, Cmd::Difficulty, Cmd::Names, Cmd::Rules, Cmd::ResetGame})
+            expect(locked(c, v), "locked in Vanilla: " + label_of(c));
+        for (Cmd c : {Cmd::Resume, Cmd::Vanilla, Cmd::Restart, Cmd::Quit, Cmd::Keys, Cmd::FrameRate, Cmd::CrtLook, Cmd::Surround, Cmd::Vibration, Cmd::FocusPause, Cmd::RunSummary, Cmd::ResetDisplay})
+            expect(!locked(c, v), "free in Vanilla: " + label_of(c));
+        expect(value_text(Cmd::Vanilla, v) == "ON" && value_text(Cmd::Vanilla, Model()) == "OFF", "VANILLA shows ON / OFF");
+        Menu vm;
+        vm.open();
+        bool at = false;
+        for (int i = 0; i < 11 && !at; ++i) { if (vm.visible_lines(v)[vm.cursor()].rfind("VANILLA", 0) == 0) at = true; else vm.key(Key::Down, v); }
+        expect(at && vm.key(Key::Enter, v).cmd == Cmd::Vanilla, "the main page has VANILLA and Enter on it gives the command");
+        Settings in, out;
+        in.vanilla = true;
+        std::string err, probs;
+        expect(save_settings("build/s34/vanilla.cfg", in, &err) && load_settings("build/s34/vanilla.cfg", out, &probs) && out.vanilla && probs.empty(), "vanilla is saved and loaded");
     }
     // Purist: the additions are locked, the arcade's own options and the pause are not
     m.purist = true;
@@ -617,7 +635,7 @@ int main(int argc, char **argv) {
         bool any = false;
         for (const std::string &l : rm.visible_lines(v)) if (l == "RECORDS") any = true;
         expect(!any, "the main page has no RECORDS item");
-        expect(rm.visible_lines(v).size() == 10, "the main page has ten rows");
+        expect(rm.visible_lines(v).size() == 11, "the main page has eleven rows");
     }
     // X25: ACHIEVEMENTS page
     {

@@ -1,6 +1,6 @@
 # Settings table (X48, 2026-10-15; T02i added `rules`)
 
-`settings.cfg` sits next to `controls.cfg` (the program's settings folder). The menu writes it; it can also be edited with Notepad. One comment line, then one `key value` line per setting (21 settings; S34E: every key is reset by exactly one of the two buttons, or by neither; S34D removed `purist`: an old `purist on` line is reported and ignored); an old `overlay` line (the F3 overlay was removed in 2.1.0) is ignored without a message; a wrong value or unknown key is reported in the log and the other lines are still used. Checked by tests/test_integration.sh (round trip is byte-identical).
+`settings.cfg` sits next to `controls.cfg` (the program's settings folder). The menu writes it; it can also be edited with Notepad. One comment line, then one `key value` line per setting (22 settings; S34E: every key is reset by exactly one of the two buttons, or by neither; S34D removed `purist`: an old `purist on` line is reported and ignored); an old `overlay` line (the F3 overlay was removed in 2.1.0) is ignored without a message; a wrong value or unknown key is reported in the log and the other lines are still used. Checked by tests/test_integration.sh (round trip is byte-identical).
 
 | Key | Values (first = standard) | Menu place | Locked by --purist (test flag only)? | Reset by (S34E) |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@
 | glow | off, light, strong | DISPLAY > GLOW | yes | DISPLAY > RESET TO DEFAULTS (no restart) |
 | crt_mask | off, light, strong | DISPLAY > CRT MASK | yes | DISPLAY > RESET TO DEFAULTS (no restart) |
 | rules | original, readable | GAME OPTIONS > RULES | yes (Purist always runs the original ROM routines) | GAME OPTIONS > RESET TO DEFAULTS (restarts the game) |
+| vanilla | off, on | VANILLA (main page; Enter twice, restarts the game) | no | neither (kept) |
 
 (Menu names are as shown on screen; the CRT LOOK row sets mask, glow, curve and scanlines together from four presets and has no key of its own.)
 

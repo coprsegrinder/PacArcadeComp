@@ -21,6 +21,7 @@ struct Item {
 static const Item kMain[] = {{"RESUME", Cmd::Resume, -1},        {"SAVE STATE F2", Cmd::SaveState, 4}, {"LOAD STATE F4", Cmd::LoadState, 5},
                              {"GAME OPTIONS", Cmd::None, 1},     {"CONTROLS", Cmd::None, 2},           {"DISPLAY", Cmd::None, 3},
                              {"ACHIEVEMENTS", Cmd::None, 7}, {"CHEATS", Cmd::None, 8},
+                             {"VANILLA", Cmd::Vanilla, -1},
                              {"RESTART GAME", Cmd::Restart, -1}, {"QUIT GAME", Cmd::Quit, -1}};
 static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd::Bonus, -1},        {"DIFFICULTY", Cmd::Difficulty, -1},
                              {"GHOST NAMES", Cmd::Names, -1}, {"APPLY - RESTART", Cmd::Restart, -1}, {"RULES", Cmd::Rules, -1},
@@ -81,7 +82,13 @@ static const Item *items_of(int page, int *n) {
 }
 static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "DISPLAY", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS"};
 
+// VANILLA locks everything that changes how the game plays. The player's own choices stay saved and come back when it is switched off.
+static bool locked_by_vanilla(Cmd c) {
+    return c == Cmd::SaveState || c == Cmd::LoadState || c == Cmd::SaveSlot || c == Cmd::LoadSlot || c == Cmd::CheatInvincible || c == Cmd::Lives || c == Cmd::Bonus ||
+           c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::Rules || c == Cmd::ResetGame;
+}
 bool locked(Cmd c, const Model &m) {
+    if (m.vanilla && locked_by_vanilla(c)) return true;
     if (!m.purist) return false;
     return c == Cmd::SaveState || c == Cmd::LoadState || c == Cmd::SaveSlot || c == Cmd::LoadSlot || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::FocusPause ||
            c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve || c == Cmd::CrtLook ||
@@ -109,6 +116,7 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Difficulty: return m.diff_normal ? "NORMAL" : "HARD";
     case Cmd::Names: return m.names_normal ? "NORMAL" : "ALTERNATE";
     case Cmd::CheatInvincible: return onoff(m.cheat_invincible && !m.purist);
+    case Cmd::Vanilla: return onoff(m.vanilla);
     case Cmd::Rules: return m.purist ? "ORIGINAL" : m.rules_file ? "FILE" : m.rules_readable ? "READABLE" : "ORIGINAL";
     case Cmd::OneButton: return onoff(m.one_button && !m.purist);
     case Cmd::PadSymbols: return m.pad_symbols == 1 ? "XBOX" : m.pad_symbols == 2 ? "PS4" : m.pad_symbols == 3 ? "PS5" : "AUTO";
@@ -140,7 +148,7 @@ static bool is_choice(Cmd c) {
     return c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
            c == Cmd::FocusPause || c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve ||
            c == Cmd::CrtLook || c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Frame || c == Cmd::Scaling ||
-           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible;
+           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Vanilla;
 }
 // The menu box as Menu::draw() puts it (keep these numbers in step with draw()).
 static int row_h(int n) { return n > 16 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 15 rows; they get one pixel less so that the box fits the 288-line picture
@@ -803,6 +811,7 @@ bool load_settings(const std::string &path, Settings &s, std::string *problems) 
         else if (k == "difficulty") s.diff_normal = v != "hard";
         else if (k == "ghost_names") s.names_normal = v != "alternate";
         else if (k == "rules") s.rules_readable = v == "readable";
+        else if (k == "vanilla") s.vanilla = b(v);
         else if (problems) *problems += "  ignored: " + line + "\n";
     }
     return true;
@@ -848,6 +857,7 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
     std::fprintf(f, "glow %s\n", s.glow == 1 ? "light" : s.glow == 2 ? "strong" : "off");                  // X41
     std::fprintf(f, "crt_mask %s\n", s.crt_mask == 1 ? "light" : s.crt_mask == 2 ? "strong" : "off");      // X40
     std::fprintf(f, "rules %s\n", s.rules_readable ? "readable" : "original");                              // T02i
+    std::fprintf(f, "vanilla %s\n", s.vanilla ? "on" : "off");
     std::fclose(f);
     std::remove(path.c_str());
     if (std::rename(tmp.c_str(), path.c_str()) != 0) {

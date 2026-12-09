@@ -2,6 +2,9 @@
 
 Version numbers follow `major.minor.patch`. The exe's version is set in `dist/res/app.rc` and `tools/package.sh`.
 
+## Unreleased
+- **Vanilla:** a new switch on the main menu page (Esc > VANILLA, saved as `vanilla on|off`, standard off). On: the standard DIP settings and the original rules whatever is saved (a rules.cfg is ignored), no save states, rewind or invincibility; the saved choices are kept for later. Switching it restarts the game. Test: tests/test_vanilla.sh.
+
 ## 2.1.0 (2026-10-28)
 - **Frame rate:** Esc > DISPLAY > FRAME RATE offers 30, 60, 75, 100, 120, 144 and UNLOCKED. Display only: the machine still ticks at 60.606 per second whatever is chosen, so the game logic, sound and every replay hash are identical (tests/test_fps_hdr.sh compares the hash logs at 30, 60, 144 and unlocked). Above 60 the sprites are drawn between two ticks (`render_sprites_lerp`, a sprite is shown on its way from where it was one tick ago to where it is now; the picture runs at most one tick, about 16 ms, behind the machine). Smooth pacing (F6) works only at 60. Standard stays 60 and unchanged from 2.0.0. Command line: `--fps 30|60|75|100|120|144|unlocked`. Purist mode is always 60.
 - **Removed:** the F3 debug overlay (the layout constants and drawing helpers it shared with the menu stay in `overlay.h/.cpp`); the record messages (the NEW BEST banner, the Records page and menu item, the Records log lines). The records are still kept inside (`records.cfg`) as before, because the achievements use the same level-clear events. `--overlay` is accepted and ignored; an old `overlay` line in settings.cfg is ignored silently.
