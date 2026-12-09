@@ -129,9 +129,17 @@ struct Settings {
     bool vanilla = false;        // key vanilla (on, off)
     int volume = 10;             // key volume (0 to 100 %), kept in tenths
     bool mute = false;           // key mute (on, off)
+    bool fullscreen = false;     // key fullscreen (on, off): as it was at the end of the last run
+    bool window_known = false;   // keys window_x, window_y, window_w, window_h: where the window was when it was last a window
+    int window_x = 0, window_y = 0, window_w = 0, window_h = 0;
 };
 bool load_settings(const std::string &path, Settings &s, std::string *problems); // false if there is no file
 bool save_settings(const std::string &path, const Settings &s, std::string *error);
+// Whether a saved window can still be reached on this screen: the middle of its top edge is on it, with room for the title bar above and to take hold of it.
+inline bool window_reachable(const Settings &s, int sx, int sy, int sw, int sh) {
+    const int x = s.window_x + s.window_w / 2, y = s.window_y;
+    return s.window_known && x >= sx && x < sx + sw && y >= sy + 24 && y < sy + sh - 40;
+}
 
 // Purist mode: the game runs exactly like the arcade board. These are the additions it switches off.
 const int kFpsCount = 7;

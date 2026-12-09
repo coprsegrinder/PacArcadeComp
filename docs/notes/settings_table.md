@@ -1,6 +1,6 @@
 # Settings table (X48, 2026-10-15; T02i added `rules`)
 
-`settings.cfg` sits next to `controls.cfg` (the program's settings folder). The menu writes it; it can also be edited with Notepad. One comment line, then one `key value` line per setting (24 settings; S34E: every key is reset by exactly one of the two buttons, or by neither; S34D removed `purist`: an old `purist on` line is reported and ignored); an old `overlay` line (the F3 overlay was removed in 2.1.0) is ignored without a message; a wrong value or unknown key is reported in the log and the other lines are still used. Checked by tests/test_integration.sh (round trip is byte-identical).
+`settings.cfg` sits next to `controls.cfg` (the program's settings folder). The menu writes it; it can also be edited with Notepad. One comment line, then one `key value` line per setting (25 settings, and four `window_` lines once there is a window to remember; S34E: every key is reset by exactly one of the two buttons, or by neither; S34D removed `purist`: an old `purist on` line is reported and ignored); an old `overlay` line (the F3 overlay was removed in 2.1.0) is ignored without a message; a wrong value or unknown key is reported in the log and the other lines are still used. Checked by tests/test_integration.sh (round trip is byte-identical).
 
 | Key | Values (first = standard) | Menu place | Locked by --purist (test flag only)? | Reset by (S34E) |
 |---|---|---|---|---|
@@ -17,6 +17,8 @@
 | vibration | off, light, full | CONTROLS > VIBRATION | yes | neither (CONTROLS page: kept) |
 | volume | 0 to 100 (steps of 10) | SOUND > VOLUME | yes | neither |
 | mute | on, off | SOUND > MUTE | yes | neither |
+| fullscreen | on, off | DISPLAY > FULL SCREEN F11 | yes | neither |
+| window_x, window_y, window_w, window_h | numbers | written by itself | no | neither (ignored if off every screen) |
 | pad_symbols | auto, xbox, ps4, ps5 | CONTROLS > PAD SYMBOLS | no | neither (CONTROLS page: kept) |
 | pause_on_focus_loss | on, off | CONTROLS > FOCUS LOSS PAUSE | yes | neither (CONTROLS page: kept) |
 | hints | auto, keyboard, pad | CONTROLS > HINTS | yes | neither (CONTROLS page: kept) |

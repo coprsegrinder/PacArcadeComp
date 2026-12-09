@@ -148,6 +148,7 @@ struct Options {
     int scale = 3, dump_frame = 0;
     double measure = 0, autoplay = 0;
     std::string dump_end;
+    bool scale_given = false; // --scale: the command line's size wins over the saved one
     bool tiles_only = false, mame_sprites = true, scripted = false, no_audio = false;
     std::string audio_capture;
     int crt_mask = -1, glow = -1, curve = -1, surround_mode = -1;
@@ -191,7 +192,7 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--rom" && i + 1 < argc) o.rom = argv[++i];
-        else if (a == "--scale" && i + 1 < argc) o.scale = std::atoi(argv[++i]);
+        else if (a == "--scale" && i + 1 < argc) o.scale = std::atoi(argv[++i]), o.scale_given = true;
         else if (a == "--dump" && i + 2 < argc) {
             o.dump_frame = std::atoi(argv[++i]);
             o.dump_path = argv[++i];
@@ -508,6 +509,28 @@ int main(int argc, char **argv) {
         write_report();
         return 1;
     }
+    // The window comes back where it was, at its size, when that place is still on a screen; full screen comes back too.
+    menu::Settings place = st; // only its window and full screen fields are used
+    const bool use_place = use_settings && !purist && o.shot.empty() && o.measure <= 0; // screenshot and timing runs want the plain window
+    if (use_place) {
+        for (int d = 0; d < SDL_GetNumVideoDisplays(); ++d) {
+            SDL_Rect r;
+            if (SDL_GetDisplayUsableBounds(d, &r) == 0 && menu::window_reachable(st, r.x, r.y, r.w, r.h)) {
+                if (!o.scale_given) SDL_SetWindowSize(win, std::min(st.window_w, r.w), std::min(st.window_h, r.h));
+                SDL_SetWindowPosition(win, st.window_x, st.window_y);
+                break;
+            }
+        }
+        if (st.fullscreen) SDL_SetWindowFullscreen(win, SDL_WINDOW_FULLSCREEN_DESKTOP);
+    }
+    auto note_window = [&]() { // full screen or not, and the place and size while it is an ordinary window
+        const Uint32 f = SDL_GetWindowFlags(win);
+        place.fullscreen = (f & SDL_WINDOW_FULLSCREEN) != 0;
+        if (f & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED)) return;
+        SDL_GetWindowPosition(win, &place.window_x, &place.window_y);
+        SDL_GetWindowSize(win, &place.window_w, &place.window_h);
+        place.window_known = true;
+    };
     SDL_Renderer *ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
     if (!ren) {
@@ -1557,6 +1580,10 @@ int main(int argc, char **argv) {
         x.pause_focus = pause_focus_pref;
         x.volume = volume_pref;
         x.mute = mute_pref;
+        note_window();
+        x.fullscreen = place.fullscreen;
+        x.window_known = place.window_known;
+        x.window_x = place.window_x, x.window_y = place.window_y, x.window_w = place.window_w, x.window_h = place.window_h;
         x.hints = hints_pref;
         x.lightbar = lightbar_pref;
         x.run_summary = summary_pref;
@@ -1840,7 +1867,9 @@ int main(int argc, char **argv) {
             break;
         case Cmd::FullScreen: {
             bool fs = SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+            note_window();
             SDL_SetWindowFullscreen(win, fs ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+            persist();
             say(std::string("Display: full screen ") + (fs ? "off" : "on"));
             break;
         }
@@ -2870,6 +2899,19 @@ int main(int argc, char **argv) {
     if (vig_tex) SDL_DestroyTexture(vig_tex);
     SDL_DestroyTexture(tex);
     SDL_DestroyTexture(texl);
+    if (use_place) { // note the window for next time: only these fields, so a command-line choice of this run is not saved
+        note_window();
+        menu::Settings last;
+        menu::load_settings(settings_path, last, nullptr);
+        const bool changed = last.fullscreen != place.fullscreen || last.window_known != place.window_known || last.window_x != place.window_x ||
+                             last.window_y != place.window_y || last.window_w != place.window_w || last.window_h != place.window_h;
+        if (changed) {
+            last.fullscreen = place.fullscreen, last.window_known = place.window_known;
+            last.window_x = place.window_x, last.window_y = place.window_y, last.window_w = place.window_w, last.window_h = place.window_h;
+            std::string e;
+            if (!menu::save_settings(settings_path, last, &e)) say("Settings: could not save (" + e + ")");
+        }
+    }
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     SDL_Quit();

@@ -821,6 +821,14 @@ bool load_settings(const std::string &path, Settings &s, std::string *problems) 
             const int x = std::atoi(v.c_str());
             if (!v.empty() && x >= 0 && x <= 100 && (x > 0 || v == "0")) s.volume = (x + 5) / 10;
         } else if (k == "mute") s.mute = b(v);
+        else if (k == "fullscreen") s.fullscreen = b(v);
+        else if (k == "window_x" || k == "window_y" || k == "window_w" || k == "window_h") {
+            int n = 0;
+            if (std::sscanf(v.c_str(), "%d", &n) == 1 && n > -100000 && n < 100000) {
+                (k == "window_x" ? s.window_x : k == "window_y" ? s.window_y : k == "window_w" ? s.window_w : s.window_h) = n;
+                s.window_known = s.window_w >= 100 && s.window_h >= 100; // the last two lines written: all four are in by then
+            }
+        }
         else if (problems) *problems += "  ignored: " + line + "\n";
     }
     return true;
@@ -869,6 +877,8 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
     std::fprintf(f, "vanilla %s\n", s.vanilla ? "on" : "off");
     std::fprintf(f, "volume %d\n", s.volume * 10);
     std::fprintf(f, "mute %s\n", s.mute ? "on" : "off");
+    std::fprintf(f, "fullscreen %s\n", s.fullscreen ? "on" : "off");
+    if (s.window_known) std::fprintf(f, "window_x %d\nwindow_y %d\nwindow_w %d\nwindow_h %d\n", s.window_x, s.window_y, s.window_w, s.window_h);
     std::fclose(f);
     std::remove(path.c_str());
     if (std::rename(tmp.c_str(), path.c_str()) != 0) {

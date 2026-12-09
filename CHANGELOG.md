@@ -3,6 +3,7 @@
 Version numbers follow `major.minor.patch`. The exe's version is set in `dist/res/app.rc` and `tools/package.sh`.
 
 ## Unreleased
+- **Window:** the window comes back where it was and at its size, and full screen stays full screen (`fullscreen`, `window_x`, `window_y`, `window_w`, `window_h` in settings.cfg; not with `--purist`, `--shot` or `--measure`; `--scale` wins over the saved size).
 - **Sound:** Esc > SOUND has VOLUME (0 to 100 %, standard 100) and MUTE, both saved (`volume`, `mute`; 24 settings). The main page has 12 rows.
 - **Controller pulled out:** the game now pauses, as it does when the window loses focus (any key goes on).
 - **Vanilla:** a new switch on the main menu page (Esc > VANILLA, saved as `vanilla on|off`, standard off). On: the standard DIP settings and the original rules whatever is saved (a rules.cfg is ignored), no save states, rewind or invincibility; the saved choices are kept for later. Switching it restarts the game. Test: tests/test_vanilla.sh.
