@@ -79,6 +79,7 @@
 #include "surround.h"     // X44: the background layer around the picture
 #include "records.h"      // X24: personal bests per level
 #include "stats.h"        // X22: per-run statistics (reads events only)
+#include "totals.h"       // lifetime statistics (reads events and memory only)
 #include "overlay.cpp"    // included, not compiled separately (this step may not change tools/build_*.sh)
 #include "display.cpp"
 #include "controls.cpp"
@@ -1092,6 +1093,13 @@ int main(int argc, char **argv) {
             say(bad ? "Achievements: the file " + ach_path + " was damaged; it was set aside as achievements.cfg.bad and nothing is unlocked"
                     : "Achievements: loaded " + ach_path + " (" + std::to_string(ach.count()) + " unlocked)");
     }
+    // ---- lifetime statistics (totals.h, statistics.cfg next to controls.cfg): every game counts; never in Purist mode.
+    const std::string totals_path = cfg_path.empty() ? std::string() : (fsx::path(cfg_path).parent_path() / "statistics.cfg").string();
+    totals::Tracker lifetime;
+    if (!totals_path.empty()) lifetime.load(totals_path);
+    auto totals_save = [&]() {
+        if (lifetime.dirty() && !totals_path.empty() && !lifetime.save(totals_path)) say("Statistics: could not save " + totals_path);
+    };
     events::Reader evr; // X01: reads memory after each frame; only runs when --events is given (and never in Purist mode)
     // ---- X12: eight save slots. Slot 1 is the old quick save (F2 / F4 / the pad buttons / quicksave.sav); the menu pickers use all eight.
     std::vector<uint8_t> slot_mem[state::kSlots + 1];
@@ -1214,7 +1222,12 @@ int main(int argc, char **argv) {
         }
         if (!purist) { // X22 and X24
             const long s1 = state::score_ram(m.bus, 0), s2 = state::score_ram(m.bus, 1);
-            if (stc.feed(events::read_raw([&](unsigned a) { return (int)m.bus.read(a); }), (unsigned)ticks, !keeper.assisted(), (int)s1, (int)s2)) {
+            const events::Raw raw = events::read_raw([&](unsigned a) { return (int)m.bus.read(a); });
+            const size_t had = stc.log().size();
+            const bool over = stc.feed(raw, (unsigned)ticks, !keeper.assisted(), (int)s1, (int)s2);
+            lifetime.feed(raw, stc.log(), had, (unsigned)ticks, (int)s1, (int)s2);
+            if (lifetime.save_due()) totals_save();
+            if (over) {
                 summary_data = stc.take();
                 stats_line("GAMEOVER", summary_data.player, summary_data.run, summary_data.player == 1 ? s1 : s2, (unsigned)ticks);
                 if (summary_pref) {
@@ -1541,6 +1554,7 @@ int main(int argc, char **argv) {
         model.glow = glow_level;
         model.curve = curve_level;
         model.surround = surround_mode;
+        model.totals = lifetime.get();
         model.ach_mask = ach.mask();
         model.ach_blocked = !game_settings_standard();
         model.cheat_invincible = cheat_invincible;
@@ -2793,6 +2807,7 @@ int main(int argc, char **argv) {
                       m.bus.read(0x4E0E), sc, m.bus.read(0x4E6E));
         say(st);
     }
+    totals_save();
     rumble_stop();
     {
         lightbar::Rgb c;

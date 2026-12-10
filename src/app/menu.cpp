@@ -21,7 +21,8 @@ struct Item {
 };
 static const Item kMain[] = {{"RESUME", Cmd::Resume, -1},        {"NEW GAME", Cmd::None, 12}, {"SAVE STATE F2", Cmd::SaveState, 4}, {"LOAD STATE F4", Cmd::LoadState, 5},
                              {"GAME OPTIONS", Cmd::None, 1},     {"GRAPHICS OPTIONS", Cmd::None, 3},   {"SOUND", Cmd::None, 9},
-                             {"CONTROLS", Cmd::None, 2},         {"ACHIEVEMENTS", Cmd::None, 7},       {"CHEATS", Cmd::None, 8},
+                             {"CONTROLS", Cmd::None, 2},         {"ACHIEVEMENTS", Cmd::None, 7},
+                             {"STATISTICS", Cmd::None, 13},      {"CHEATS", Cmd::None, 8},
                              {"RESTORE DEFAULTS", Cmd::None, 10}, {"QUIT GAME", Cmd::None, 11}};
 static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd::Bonus, -1},        {"DIFFICULTY", Cmd::Difficulty, -1},
                              {"GHOST NAMES", Cmd::Names, -1}, {"APPLY - RESTART", Cmd::Restart, -1}, {"RULES", Cmd::Rules, -1},
@@ -72,9 +73,21 @@ static const Item *ach_items(int *n) {                    // X25: page 7: one ro
     *n = achievements::kCount + 1;
     return it;
 }
+static const Item *stat_items(int *n) {                   // page 13: one read-only row for each total, and BACK
+    static Item it[totals::kCount + 1];
+    static bool init = false;
+    if (!init) {
+        for (int i = 0; i < totals::kCount; ++i) it[i] = {totals::row(i).label, Cmd::None, -2};
+        it[totals::kCount] = {"BACK", Cmd::None, -1};
+        init = true;
+    }
+    *n = totals::kCount + 1;
+    return it;
+}
 static const Item *items_of(int page, int *n) {
     switch (page) {
     case 7: return ach_items(n);
+    case 13: return stat_items(n);
     case 8: *n = (int)(sizeof kCheats / sizeof *kCheats); return kCheats;
     case 9: *n = (int)(sizeof kSound / sizeof *kSound); return kSound;
     case 10: *n = (int)(sizeof kRestore / sizeof *kRestore); return kRestore;
@@ -88,7 +101,7 @@ static const Item *items_of(int page, int *n) {
     default: *n = (int)(sizeof kMain / sizeof *kMain); return kMain;
     }
 }
-static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "GRAPHICS OPTIONS", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND", "RESTORE DEFAULTS?", "QUIT GAME?", "NEW GAME?"};
+static const char *kPageTitle[] = {"PAUSED", "GAME OPTIONS", "CONTROLS", "GRAPHICS OPTIONS", "SAVE STATE", "LOAD STATE", "", "ACHIEVEMENTS", "CHEATS", "SOUND", "RESTORE DEFAULTS?", "QUIT GAME?", "NEW GAME?", "STATISTICS"};
 
 bool locked(Cmd c, const Model &m) {
     if (!m.purist) return false;
@@ -197,11 +210,11 @@ Result Menu::key(Key k, const Model &m) {
     int &c = cur_[page_];
     Result r;
     if (k == Key::Up) {
-        do c = (c + n - 1) % n; while (page_ == 2 && it[c].sub == -2);   // the read-only binding lines are skipped
+        do c = (c + n - 1) % n; while ((page_ == 2 || page_ == 13) && it[c].sub == -2);   // the read-only binding lines and totals are skipped
         return r;
     }
     if (k == Key::Down) {
-        do c = (c + 1) % n; while (page_ == 2 && it[c].sub == -2);
+        do c = (c + 1) % n; while ((page_ == 2 || page_ == 13) && it[c].sub == -2);
         return r;
     }
     if (k == Key::Back) {
@@ -219,7 +232,7 @@ Result Menu::key(Key k, const Model &m) {
                 return r;
             }
             page_ = i.sub;
-            cur_[page_] = 0;
+            cur_[page_] = page_ == 13 ? totals::kCount : 0; // STATISTICS opens on BACK
         }
         return r;
     } // (a sub page item may carry a command: SAVE STATE / LOAD STATE are locked in Purist)
@@ -270,6 +283,7 @@ std::vector<std::string> Menu::visible_lines(const Model &m) const {
             s = m.slot_line[i].empty() ? std::to_string(i + 1) + " EMPTY" : m.slot_line[i];
             val.clear();
         }
+        if (page_ == 13 && i < totals::kCount) val = totals::value_text(i, m.totals);
         if (locked(it[i].cmd, m)) val = "LOCKED";
         if (!val.empty()) {
             while (s.size() + val.size() < 24) s += ' ';

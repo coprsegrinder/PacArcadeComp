@@ -4,6 +4,7 @@
 // Drawing uses the helpers in overlay.cpp (overlay.cpp must be included before menu.cpp) and the game's own tile font: capital letters, digits, '-'.
 #pragma once
 #include "stats.h"
+#include "totals.h"
 #include "achievements.h"
 #include <cstdint>
 #include <string>
@@ -103,6 +104,7 @@ struct Model {
     bool cheat_invincible = false;              // the INVINCIBLE test cheat is on (session only)
     int volume = 10;                            // tenths (10 = the sound as the machine makes it)
     bool mute = false;
+    totals::Totals totals;                      // the STATISTICS page
     unsigned long long ach_mask = 0;            // X25: which achievements are unlocked (bit = achievements::Id)
     std::string slot_line[8];                   // X12: the eight save slots as the pickers show them (state::slot_line), "" = not filled in
     int control_device = 0;             // the Controls page: 0 keyboard, 1 pad
@@ -179,7 +181,7 @@ public:
 private:
     bool open_ = false;
     int page_ = 0;
-    int cur_[13] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // one cursor per page (0-12)
+    int cur_[14] = {0}; // one cursor per page (0-13)
 };
 
 // X04: where a window pixel falls in the picture. dest = the rectangle (in window pixels) the content_w x content_h image is drawn into (display::Layout::dest).

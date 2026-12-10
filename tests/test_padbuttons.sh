@@ -1,6 +1,6 @@
 #!/bin/sh
 # S34B: the real program is fed simulated pad-button events (--pad-buttons) and must react exactly as the plan says. Needs a display (Xvfb :99), roms/pacman.zip and the built app.
-#  normal run: R3 opens the menu, d-pad down + A = Save state (X12: opens the slot picker), A again = slot 1, R3 closes it; pad button LB = quick save; R3, down, down, A = Load state; X = pause and resume; RB = quick load; Y held = rewind;
+#  normal run: R3 opens the menu, d-pad down, down + A = Save state (X12: opens the slot picker), A again = slot 1, R3 closes it; pad button LB = quick save; R3, down, down, down, A = Load state; X = pause and resume; RB = quick load; Y held = rewind;
 #              B on the main menu page closes it. A quicksave.sav must exist.
 #  Purist run: the same buttons: menu opens and closes, save, load and rewind are refused ("switched off in Purist mode"), no quicksave.sav is written. (A refused Load in the menu leaves the menu open,
 #              so the X and RB presses that follow are ignored until R3 closes it.)
@@ -9,7 +9,7 @@ sh tools/build_app.sh >/dev/null || { echo "FAIL: build"; exit 1; }
 unset WAYLAND_DISPLAY; export SDL_VIDEODRIVER=x11 DISPLAY=:99; pgrep Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 1; }
 T=build/s34b/t; rm -rf $T; mkdir -p $T/n $T/p
 for d in n p; do printf 'pad_save = leftshoulder\npad_load = rightshoulder\npad_pause = x\npad_rewind = y\n' > $T/$d/controls.cfg; done
-EV="3000:y,3600:-y,4000:rightstick,4300:dpdown,4600:a,4750:a,4900:rightstick,6000:leftshoulder,7000:rightstick,7300:dpdown,7600:dpdown,7900:a,8100:a,9000:x,9500:x,10000:rightshoulder,11000:rightstick,11300:b"
+EV="3000:y,3600:-y,4000:rightstick,4300:dpdown,4450:dpdown,4600:a,4750:a,4900:rightstick,6000:leftshoulder,7000:rightstick,7300:dpdown,7600:dpdown,7750:dpdown,7900:a,8100:a,9000:x,9500:x,10000:rightshoulder,11000:rightstick,11300:b"
 timeout 90 build/app/pacman-port --no-audio --scale 2 --config $T/n/controls.cfg --report $T/n/run.txt --pad-buttons "$EV" --ticks 1500 >/dev/null 2>&1
 timeout 90 build/app/pacman-port --no-audio --scale 2 --purist --config $T/p/controls.cfg --report $T/p/run.txt --pad-buttons "$EV" --ticks 1500 >/dev/null 2>&1
 c() { grep -c "$2" "$1"; }

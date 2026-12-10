@@ -39,7 +39,7 @@ int main(int argc, char **argv) {
     // navigation: main page items in order, Down wraps, Enter on GAME OPTIONS opens page 1, Back returns, Back on the main page resumes
     expect(mn.page() == 0 && mn.cursor() == 0, "opens on the first item of the main page");
     expect(mn.key(Key::Enter, m).cmd == Cmd::Resume, "Enter on RESUME resumes");
-    expect(mn.key(Key::Up, m).cmd == Cmd::None && mn.cursor() == 11, "Up from the first item wraps to the last (QUIT GAME)");
+    expect(mn.key(Key::Up, m).cmd == Cmd::None && mn.cursor() == 12, "Up from the first item wraps to the last (QUIT GAME)");
     expect(mn.key(Key::Enter, m).cmd == Cmd::None && mn.page() == 11, "Enter on QUIT GAME asks first (the question page)");
     mn.key(Key::Back, m);
     mn.key(Key::Down, m);
@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
     expect(mn.key(Key::Back, m).cmd == Cmd::Resume, "Back on the main page resumes");
     {   // the cheats have their own page (main page item CHEATS), and are not in GAME OPTIONS any more
         Menu c; c.open();
-        int at = -1; for (int i = 0; i < 11; ++i) { if (c.visible_lines(m)[c.cursor()] == "CHEATS") { at = i; break; } c.key(Key::Down, m); }
+        int at = -1; for (int i = 0; i < 12; ++i) { if (c.visible_lines(m)[c.cursor()] == "CHEATS") { at = i; break; } c.key(Key::Down, m); }
         expect(at >= 0, "the main page has a CHEATS item");
         expect(c.key(Key::Enter, m).cmd == Cmd::None && c.page() == 8, "Enter on CHEATS opens page 8");
         expect(c.visible_lines(m)[0] == "INVINCIBLE        OFF" || c.visible_lines(m)[0].rfind("INVINCIBLE", 0) == 0, "the CHEATS page starts with INVINCIBLE");
@@ -74,6 +74,26 @@ int main(int argc, char **argv) {
         expect(!inv, "GAME OPTIONS has no INVINCIBLE item");
         Model pm = m; pm.purist = true; Menu p2; p2.open(); for (int i = 0; i < at; ++i) p2.key(Key::Down, pm); p2.key(Key::Enter, pm);
         expect(p2.key(Key::Enter, pm).cmd == Cmd::Locked, "INVINCIBLE is locked in Purist mode");
+    }
+    {   // STATISTICS: under ACHIEVEMENTS, nine read-only totals and BACK; the cursor stays on BACK
+        Menu s; s.open();
+        for (int i = 0; i < 9; ++i) s.key(Key::Down, m);
+        expect(s.visible_lines(m)[8] == "ACHIEVEMENTS" && s.visible_lines(m)[9] == "STATISTICS", "STATISTICS sits under ACHIEVEMENTS");
+        Model sm = m;
+        sm.totals.games = 3;
+        sm.totals.play_frames = 60606 * 66 + 100; // 1100 minutes
+        sm.totals.high_score = 12340;
+        expect(s.key(Key::Enter, sm).cmd == Cmd::None && s.page() == 13 && s.cursor() == totals::kCount, "STATISTICS opens on BACK");
+        const std::vector<std::string> l = s.visible_lines(sm);
+        expect(l.size() == 10 && l[0] == "GAMES PLAYED           3" && l[2] == "HIGH SCORE         12340" && l[9] == "BACK", "the rows show the totals");
+        expect(l[1] == "TIME PLAYED      18H 20M", "time played is shown in hours and minutes (got " + l[1] + ")");
+        bool fit = true;
+        for (const std::string &x : l) fit = fit && x.size() <= 24;
+        expect(fit, "every row fits the box");
+        s.key(Key::Down, sm);
+        s.key(Key::Up, sm);
+        expect(s.cursor() == totals::kCount, "Up and Down stay on BACK");
+        expect(s.key(Key::Enter, sm).cmd == Cmd::None && s.page() == 0, "BACK returns to the main page");
     }
     // P2: DISPLAY MODE and RESOLUTION replace FULL SCREEN, SCALING and WINDOW FRAME on the Graphics page; the list is the 20 sizes of the standard
     {
@@ -684,7 +704,7 @@ int main(int argc, char **argv) {
         bool any = false;
         for (const std::string &l : rm.visible_lines(v)) if (l == "RECORDS") any = true;
         expect(!any, "the main page has no RECORDS item");
-        expect(rm.visible_lines(v).size() == 12, "the main page has twelve rows");
+        expect(rm.visible_lines(v).size() == 13, "the main page has thirteen rows");
         {
             Menu so;
             so.open();

@@ -18,7 +18,7 @@ brow() { echo $(( 46 + 15 * $1 + 4 )); }         # Bindings row, picture y
 at 100 $(mrow 0)
 xdotool click 5; sleep 0.3; xdotool click 5; sleep 0.3; xdotool click 5; sleep 0.3; xdotool click 4; sleep 0.4        # wheel down x3, up x1
 import -window $W $D/wheel_menu.png 2>/dev/null
-at 100 $(mrow 6); xdotool click 1; sleep 0.6; at 100 $(( 48 + 11 * 8 + 5 )); xdotool click 1; sleep 0.8   # CONTROLS, then CHANGE BINDINGS (item 8, 11 pixel rows)
+at 100 $(mrow 7); xdotool click 1; sleep 0.6; at 100 $(( 48 + 11 * 8 + 5 )); xdotool click 1; sleep 0.8   # CONTROLS, then CHANGE BINDINGS (item 8, 11 pixel rows)
 T1=$(xdotool getwindowname $W)
 at 100 $(brow 0); xdotool click 5; sleep 0.3; xdotool click 5; sleep 0.3; xdotool click 4; sleep 0.4        # wheel on the Bindings screen
 at 100 $(brow 4); xdotool click 1; sleep 0.5                                                              # click COIN, KEY 1
