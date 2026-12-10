@@ -37,7 +37,7 @@ chk "window exactly the picture's size: same picture with the cabinet on" "$(cmp
 k() { xdotool keydown $1; sleep 0.2; xdotool keyup $1; sleep 0.25; }
 build/app/pacman-port --no-audio --scale 2 --config $D/w/m.cfg --no-hiscore --report $D/w/rm.txt --measure 24 >/dev/null 2>&1 &
 P=$!; sleep 3; WID=$(xdotool search --pid $P | head -1); xdotool windowfocus $WID; sleep 1
-k Escape; for i in 1 2 3 4 5; do k Down; done; k Return; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do k Down; done; k Right; k Right; k Right; k Right
+k Escape; for i in 1 2 3 4 5; do k Down; done; k Return; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do k Down; done; k Right; k Right; k Right; k Right
 wait $P
 chk "menu: four steps = cabinet, ambient, black, cabinet" "$(grep -a 'Display: surround' $D/w/rm.txt | sed 's/Display: surround //' | tr '\n' ' ')" "cabinet ambient black cabinet "
 chk "settings.cfg holds surround cabinet" "$(grep -a -c '^surround cabinet' $D/w/settings.cfg)" 1

@@ -46,6 +46,7 @@ enum class Cmd {
     BindRow,       // a read-only line of that list
     Lightbar,
     RunSummary,
+    FrameCounter,
     CrtMask,
     Glow,
     Curve,
@@ -77,6 +78,7 @@ struct Model {
     int hints = 0;                      // X08: 0 auto (follow the last device), 1 keyboard, 2 pad
     bool lightbar = true;               // X09: the pad's light bar shows yellow while playing, dim blue in the menu
     bool run_summary = true;            // X22: show the statistics page at game over
+    bool frame_counter = false;         // P11: a small readout of the pictures shown each second, top left
     int crt_mask = 0;                   // X40: 0 off, 1 light, 2 strong (the shadow mask)
     int glow = 0;                       // X41: 0 off, 1 light, 2 strong (the glow)
     int curve = 0;                      // X42: 0 off, 1 light, 2 strong (curve and vignette)
@@ -121,6 +123,7 @@ struct Settings {
     int hints = 0;           // X08: 0 auto, 1 keyboard, 2 pad
     bool lightbar = true;    // X09
     bool run_summary = true; // X22
+    bool frame_counter = false; // P11
     int crt_mask = 0;        // X40: 0 off, 1 light, 2 strong
     int glow = 0;            // X41
     int curve = 0;           // X42
@@ -211,6 +214,7 @@ void draw_toast(const Gfx &g, uint32_t *out, PadType t, bool connected); // "PS4
 void draw_help(const Gfx &g, uint32_t *out, const Model &m);
 void draw_focus_pause(const Gfx &g, uint32_t *out);
 void draw_achievement_popup(const Gfx &g, uint32_t *out, int id);                                    // X25: the unlock pop-up at the top of the picture
+void draw_frame_counter(const Gfx &g, uint32_t *out, double pictures_per_second);                      // P11: "N PICTURES A SECOND" in the top left corner
 void draw_run_summary(const Gfx &g, uint32_t *out, const stats::Summary &s);                         // X22: the game-over statistics page (224x288 picture)
 // X08: a key cap drawn in code (a box around the key name; the four arrows are a small triangle). Returns the width drawn; the cap is 10 pixels high, its text row at y.
 int keycap_width(const std::string &label);

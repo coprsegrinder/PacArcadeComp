@@ -1044,6 +1044,10 @@ int main(int argc, char **argv) {
     SDL_Texture *crt_tex = nullptr;
     int crt_w = 0, crt_h = 0, crt_level = 0;
     bool summary_pref = st.run_summary;
+    bool counter_pref = st.frame_counter;   // P11
+    double counter_pps = 0;
+    uint64_t counter_mark = SDL_GetPerformanceCounter();
+    int counter_shown = 0;
     stats::Collector stc;
     stats::Summary summary_data;
     Uint32 summary_from = 0, summary_until = 0;
@@ -1530,6 +1534,7 @@ int main(int argc, char **argv) {
         model.hints = hints_pref;
         model.lightbar = lightbar_pref;
         model.run_summary = summary_pref;
+        model.frame_counter = counter_pref;
         model.crt_mask = crt_mask;
         model.glow = glow_level;
         model.curve = curve_level;
@@ -1578,6 +1583,7 @@ int main(int argc, char **argv) {
         x.hints = hints_pref;
         x.lightbar = lightbar_pref;
         x.run_summary = summary_pref;
+        x.frame_counter = counter_pref;
         x.crt_mask = crt_mask;
         x.glow = glow_level;
         x.curve = curve_level;
@@ -1952,6 +1958,11 @@ int main(int argc, char **argv) {
                 hx.advance();
             }
             break;
+        case Cmd::FrameCounter:
+            counter_pref = !counter_pref;
+            persist();
+            say(std::string("Display: frame counter ") + (counter_pref ? "on" : "off"));
+            break;
         case Cmd::HelpPin:
             help_pin = !help_pin;
             persist();
@@ -1971,6 +1982,7 @@ int main(int argc, char **argv) {
             }
             help_pin = d.help_pin;
             summary_pref = d.run_summary;
+            counter_pref = d.frame_counter;
             if (!summary_pref) summary_until = 0;
             crt_mask = d.crt_mask;
             glow_level = d.glow;
@@ -2531,6 +2543,7 @@ int main(int argc, char **argv) {
                 const int pid = popup.update(pop_ok, SDL_GetTicks());
                 if (pid >= 0) menu::draw_achievement_popup(g, const_cast<uint32_t *>(srcpix), pid);
             }
+            if (counter_pref) menu::draw_frame_counter(g, const_cast<uint32_t *>(srcpix), counter_pps);
             if (summary_until && !mn.is_open()) {
                 if (SDL_GetTicks() > summary_until) summary_until = 0;
                 else menu::draw_run_summary(g, const_cast<uint32_t *>(srcpix), summary_data);
@@ -2722,6 +2735,15 @@ int main(int argc, char **argv) {
             o.shot.clear();
         }
         SDL_RenderPresent(ren);
+        ++counter_shown;   // P11: the pictures shown, counted over one second
+        {
+            const uint64_t nowc = SDL_GetPerformanceCounter();
+            if ((double)(nowc - counter_mark) / pf >= 1.0) {
+                counter_pps = counter_shown * (double)pf / (double)(nowc - counter_mark);
+                counter_shown = 0;
+                counter_mark = nowc;
+            }
+        }
         if (o.sim_refresh > 0) { // pretend the screen is o.sim_refresh Hz: wait for the next refresh
             if (burst_tick >= 0 && burst_end == 0 && (long)ticks >= burst_tick) {
                 burst_end = (double)SDL_GetPerformanceCounter() + burst_ms * 0.001 * (double)pf;

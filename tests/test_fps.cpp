@@ -173,7 +173,7 @@ int main(int argc, char **argv) {
         { FILE *r = std::fopen(path.c_str(), "rb"); char buf[4096]; size_t k = std::fread(buf, 1, sizeof buf, r); txt.assign(buf, k); std::fclose(r); }
         CHECK(txt.find("overlay") == std::string::npos || txt.find("overlay on") == txt.rfind("overlay on"), "the saved file has no overlay line of its own");
     }
-    // 4. the GRAPHICS OPTIONS page with its 15 rows: every line fits, the box ends inside the 288-line picture, FRAME RATE is the first row
+    // 4. the GRAPHICS OPTIONS page with its 16 rows: every line fits, the box ends inside the 288-line picture, FRAME RATE is the first row, FRAME COUNTER the second
     {
         using namespace menu;
         Menu dm;
@@ -183,11 +183,12 @@ int main(int argc, char **argv) {
         dm.key(Key::Enter, m);
         CHECK(dm.page() == 3, "the DISPLAY page opens");
         const std::vector<std::string> ln = dm.visible_lines(m);
-        CHECK(ln.size() == 15, "the DISPLAY page has 15 rows");
+        CHECK(ln.size() == 16, "the DISPLAY page has 16 rows");
         bool fit = true;
         for (const std::string &l : ln) if (l.size() > 24) fit = false;
         CHECK(fit, "every DISPLAY line fits the box (24 characters)");
         CHECK(ln[0].rfind("FRAME RATE", 0) == 0, "FRAME RATE is the first row");
+        CHECK(ln[1].rfind("FRAME COUNTER", 0) == 0, "FRAME COUNTER is the second row");
         static uint32_t buf[overlay::kOutW * 320];
         std::memset(buf, 0, sizeof buf);
         dm.draw(g, buf, m);

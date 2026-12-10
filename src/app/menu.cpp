@@ -39,6 +39,7 @@ static const Item kControls[] = {{"DEVICE", Cmd::ControlDevice, -1},   // the st
                                  {"HINTS", Cmd::Hints, -1},
                                  {"BACK", Cmd::None, -1}};
 static const Item kDisplay[] = {{"FRAME RATE", Cmd::FrameRate, -1},
+                                {"FRAME COUNTER", Cmd::FrameCounter, -1},
                                 {"SCANLINES F5", Cmd::Scanlines, -1},
                                 {"SMOOTH PACING F6", Cmd::Pacing, -1},
                                 {"WINDOW FRAME F7", Cmd::Frame, -1},
@@ -140,6 +141,7 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Scaling: return (m.fill && !m.purist) ? "FILL" : "WHOLE";
     case Cmd::FullScreen: return onoff(m.fullscreen);
     case Cmd::HelpPin: return onoff(m.help_pin);
+    case Cmd::FrameCounter: return onoff(m.frame_counter);
     case Cmd::Resume: return m.pad_name[0];
     case Cmd::SaveState: return m.pad_name[2];
     case Cmd::LoadState: return m.pad_name[3];
@@ -151,7 +153,7 @@ static bool is_choice(Cmd c) {
     return c == Cmd::ControlDevice || c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
            c == Cmd::FocusPause || c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve ||
            c == Cmd::CrtLook || c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Frame || c == Cmd::Scaling ||
-           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute;
+           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::FrameCounter || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute;
 }
 // The menu box as Menu::draw() puts it (keep these numbers in step with draw()).
 static int row_h(int n) { return n > 15 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 15 rows; they get one pixel less so that the box fits the 288-line picture
@@ -684,6 +686,14 @@ void draw_pad_icon(uint32_t *out, int x, int y, PadType t) {
     px(out, x + 6, y + 6, dark);
     px(out, x + 9, y + 6, dark); // sticks
 }
+void draw_frame_counter(const Gfx &g, uint32_t *out, double pps) {
+    using namespace overlay;
+    char buf[48];
+    std::snprintf(buf, sizeof buf, "%.0f PICTURES A SECOND", pps);
+    const int w = 8 * (int)std::strlen(buf) + 6;
+    rect(out, 2, 2, w, 12, 0x000000);
+    text(g, out, 5, 4, buf, 0xFFFFFF);
+}
 void draw_toast(const Gfx &g, uint32_t *out, PadType t, bool connected) {
     using namespace overlay;
     std::string msg = std::string(pad_type_word(t)) + (connected ? " CONNECTED" : " REMOVED");
@@ -815,6 +825,7 @@ bool load_settings(const std::string &path, Settings &s, std::string *problems) 
         else if (k == "pause_on_focus_loss") s.pause_focus = b(v);
         else if (k == "lightbar") s.lightbar = b(v);
         else if (k == "run_summary") s.run_summary = b(v);
+        else if (k == "frame_counter") s.frame_counter = b(v);
         else if (k == "surround") s.surround = v == "cabinet" ? 1 : v == "ambient" ? 2 : 0;
         else if (k == "curve") s.curve = v == "light" ? 1 : v == "strong" ? 2 : 0;
         else if (k == "glow") s.glow = v == "light" ? 1 : v == "strong" ? 2 : 0;
@@ -861,7 +872,7 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
     std::fprintf(f,
                  "# Pac-Man port settings (the menu writes this file; you may also edit it with Notepad)\nframe_rate %s\nscanlines %s\nfill %s\nsmooth "
                  "%s\nwindow_frame %s\nhelp_panel %s\n"
-                 "lives %d\nbonus %s\ndifficulty %s\nghost_names %s\nvibration %s\npad_symbols %s\npause_on_focus_loss %s\nhints %s\nlightbar %s\nrun_summary %s\n",
+                 "lives %d\nbonus %s\ndifficulty %s\nghost_names %s\nvibration %s\npad_symbols %s\npause_on_focus_loss %s\nhints %s\nlightbar %s\nrun_summary %s\nframe_counter %s\n",
                  s.fps == 0 ? "30" : s.fps == 2 ? "75" : s.fps == 3 ? "100" : s.fps == 4 ? "120" : s.fps == 5 ? "144" : s.fps == 6 ? "unlocked" : "60",
                  s.scanlines ? "on" : "off", s.fill ? "on" : "off", s.smooth ? "on" : "off", s.frame ? "on" : "off",
                  s.help_pin ? "on" : "off", lv[s.lives & 3], bn[s.bonus & 3], s.diff_normal ? "normal" : "hard", s.names_normal ? "normal" : "alternate",
@@ -876,7 +887,7 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
                  s.hints == 1   ? "keyboard"
                  : s.hints == 2 ? "pad"
                                 : "auto",
-                 s.lightbar ? "on" : "off", s.run_summary ? "on" : "off");
+                 s.lightbar ? "on" : "off", s.run_summary ? "on" : "off", s.frame_counter ? "on" : "off");
     std::fprintf(f, "surround %s\n", s.surround == 1 ? "cabinet" : s.surround == 2 ? "ambient" : "black"); // X44, X46
     std::fprintf(f, "curve %s\n", s.curve == 1 ? "light" : s.curve == 2 ? "strong" : "off");               // X42
     std::fprintf(f, "glow %s\n", s.glow == 1 ? "light" : s.glow == 2 ? "strong" : "off");                  // X41
