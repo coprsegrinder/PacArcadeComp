@@ -44,6 +44,7 @@ static const Item kDisplay[] = {{"FRAME RATE", Cmd::FrameRate, -1},
                                 {"FRAME COUNTER", Cmd::FrameCounter, -1},
                                 {"DISPLAY MODE", Cmd::FullScreen, -1},
                                 {"RESOLUTION", Cmd::Resolution, -1},
+                                {"SCALING", Cmd::Scaling, -1},
                                 {"SCANLINES F5", Cmd::Scanlines, -1},
                                 {"SMOOTH PACING F6", Cmd::Pacing, -1},
                                 {"HELP PANEL", Cmd::HelpPin, -1},
@@ -152,7 +153,7 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Scanlines: return onoff(m.scanlines && !m.purist);
     case Cmd::Pacing: return (m.smooth && !m.purist) ? "SMOOTH" : "EXACT";
     case Cmd::Frame: return onoff(m.frame);
-    case Cmd::Scaling: return (m.fill && !m.purist) ? "FILL" : "WHOLE";
+    case Cmd::Scaling: return (m.fill && !m.purist) ? "FILL" : "SHARP";
     case Cmd::FullScreen: return m.fullscreen ? "FULLSCREEN" : "WINDOWED";
     case Cmd::Resolution: // the box is 24 characters wide: no room for the shape (4:3 ...) as the other ports show it
         if (m.fullscreen) return m.desk_w > 0 ? std::to_string(m.desk_w) + "X" + std::to_string(m.desk_h) : "DESKTOP";
@@ -173,7 +174,7 @@ static bool is_choice(Cmd c) {
            c == Cmd::FullScreen || c == Cmd::Resolution || c == Cmd::HelpPin || c == Cmd::FrameCounter || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute || c == Cmd::OutputFilter;
 }
 // The menu box as Menu::draw() puts it (keep these numbers in step with draw()).
-static int row_h(int n) { return n > 15 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 15 rows; they get one pixel less so that the box fits the 288-line picture
+static int row_h(int n) { return n > 15 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 16 rows; rows are tighter on the long pages so that the box fits the 288-line picture
 static const int kRowH = 14, kBoxW = 208, kBoxX = 8, kBoxY = 20, kRow0 = 28;
 
 int Menu::item_at(int px, int py, bool *right_half) const {

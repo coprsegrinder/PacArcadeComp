@@ -103,7 +103,7 @@ int main(int argc, char **argv) {
         expect(label_of(Cmd::Resolution) == "RESOLUTION" && value_text(Cmd::Resolution, rm) == "1920X1080", "P2: RESOLUTION shows the window size");
         rm.fullscreen = true;
         expect(value_text(Cmd::FullScreen, rm) == "FULLSCREEN" && value_text(Cmd::Resolution, rm) == "2560X1440", "P2: fullscreen shows the screen size");
-        expect(label_of(Cmd::Frame).empty() && label_of(Cmd::Scaling).empty(), "P2: no WINDOW FRAME or SCALING row any more");
+        expect(label_of(Cmd::Frame).empty() && label_of(Cmd::Scaling) == "SCALING" && value_text(Cmd::Scaling, rm) == "SHARP", "P2 / P3: no WINDOW FRAME row; SCALING is a row again, SHARP by default");
         expect(kResolutionCount == 20 && resolution_index(1920, 1080) == 8 && resolution_index(1000, 700) == -1 && kResolutions[19].w == 5120, "P2: the 20 sizes in the standard order");
     }
     // every function key has a menu item whose label names it
@@ -174,7 +174,7 @@ int main(int argc, char **argv) {
     m.fill = true;
     m.one_button = true;
     expect(value_text(Cmd::FrameRate, m) == "60" && value_text(Cmd::Scanlines, m) == "OFF" && value_text(Cmd::Pacing, m) == "EXACT" &&
-               value_text(Cmd::Scaling, m) == "WHOLE" && value_text(Cmd::OneButton, m) == "OFF",
+               value_text(Cmd::Scaling, m) == "SHARP" && value_text(Cmd::OneButton, m) == "OFF",
            "Purist shows the additions as off whatever was chosen");
     m.vibration = 2;
     expect(value_text(Cmd::Vibration, m) == "OFF", "S34R: Purist shows vibration as off");
@@ -848,7 +848,7 @@ int main(int argc, char **argv) {
             if (l.find("PAUSE WHEN LEFT") == 0) found = true;
         expect(found, "X06: the item is on the Graphics page");
         for (int i = 0; i < 13; ++i) { fmn.key(Key::Down, fm); }
-        expect(fmn.cursor() == 13 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
+        expect(fmn.cursor() == 14 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
         Model pm;
         pm.purist = true;
         expect(locked(Cmd::FocusPause, pm) && value_text(Cmd::FocusPause, pm) == "OFF", "X06: locked and OFF in Purist mode");

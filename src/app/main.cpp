@@ -1974,6 +1974,11 @@ int main(int argc, char **argv) {
             persist();
             say(std::string("Sound: mute ") + (mute_pref ? "on" : "off"));
             break;
+        case Cmd::Scaling:
+            fit = fit == display::Fit::Fill ? display::Fit::Integer : display::Fit::Fill;
+            persist();
+            say(std::string("Display: scaling ") + (fit == display::Fit::Fill ? "fill" : "sharp"));
+            break;
         case Cmd::OutputFilter:
             filter_pref = (filter_pref + (delta < 0 ? 2 : 1)) % 3;
             persist();
