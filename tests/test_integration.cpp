@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
         kv[k] = line.substr(sp + 1);
     }
     CHECK(tidy && !dup && comments == 1, "settings file: one comment line, then one 'key value' line per setting, no blank lines, no repeated key");
-    CHECK(kv.size() == 28 && !kv.count("purist") && !kv.count("vanilla"), "settings file: 28 settings (every field of the Settings table; no purist or vanilla key any more)");
+    CHECK(kv.size() == 29 && !kv.count("purist") && !kv.count("vanilla"), "settings file: 29 settings (every field of the Settings table; no purist or vanilla key any more)");
     menu::Settings t;
     std::string prob;
     CHECK(menu::load_settings(a, t, &prob) && prob.empty(), "settings read back with no problems");
