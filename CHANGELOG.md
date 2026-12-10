@@ -3,6 +3,7 @@
 Version numbers follow `major.minor.patch`. The exe's version is set in `dist/res/app.rc` and `tools/package.sh`.
 
 ## Unreleased
+- **Output filter (Esc > SOUND):** OFF (standard), SOFT or WARM, saved as `sound_filter`, as in the other Pac-Man ports.
 - **An achievement earned is more than a pop-up (G7):** a short four-note chime (Volume and Mute apply), one pulse on the pad (Vibration) and 1.5 seconds of gold on the light bar (Light bar), as in the other Pac-Man ports.
 -- **STATISTICS page:** lifetime totals under ACHIEVEMENTS on the first menu page, the same nine as in the other Pac-Man ports, kept in `statistics.cfg` next to `controls.cfg`. Every game counts (helped or not), the demo does not, Purist mode counts nothing, and RESTORE DEFAULTS keeps them. The per-run summary after a game is unchanged. Tests: tests/test_totals.sh, tests/test_menu.cpp.
  **New Game (G2):** the second row of the main page in every port, labelled NEW GAME; it asks first (NO is chosen), YES restarts. Replaces the Arcade's RESTART GAME row (APPLY - RESTART on the game options stays).

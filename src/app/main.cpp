@@ -75,6 +75,7 @@
 #include "events.h"       // X01: game event reader (reads memory only)
 #include "achievements.h" // X25: local achievements (reads events only)
 #include "chime.h"        // G7
+#include "outfilter.h"    // S3
 #include "crt.h"          // X40: the CRT shadow mask (drawn over the scaled picture; never touches the emulated picture)
 #include "firstrun.h"     // S35: first-run ROM finder
 #include "surround.h"     // X44: the background layer around the picture
@@ -711,6 +712,8 @@ int main(int argc, char **argv) {
     uint64_t audio_frames = 0;
     double level_smooth = (double)level_target;
     if (adev && !o.audio_capture.empty()) actx.capture_max = (size_t)audio_rate * 150, actx.capture.reserve(actx.capture_max);
+    outfilter::Filter sound_filter(audio_rate); // S3: the Sound page's OUTPUT FILTER
+    int filter_pref = 0;
     chime::Chime unlock_chime(audio_rate); // G7: mixed into the game's sound when an achievement is earned
     // the machine side of the sound: after each frame hand the chip its registers and the sound-enable latch, make 1,584 samples, resample, queue
     auto make_sound = [&]() {
@@ -746,6 +749,7 @@ int main(int argc, char **argv) {
         }
         rs.clear();
         resampler.process(chip.data(), chip.size(), rs);
+        sound_filter.process(rs.data(), rs.size(), purist ? outfilter::kOff : filter_pref);
         unlock_chime.mix(rs.data(), rs.size()); // (the volume and the mute are applied after the queue, so they cover it)
         size_t put = ring.write(rs.data(), rs.size());
         astats.dropped_samples += rs.size() - put;
@@ -908,6 +912,7 @@ int main(int argc, char **argv) {
     bool pause_focus_pref = st.pause_focus, focus_paused = false;
     int volume_pref = st.volume; // tenths
     bool mute_pref = st.mute;
+    filter_pref = st.sound_filter;
     auto apply_volume = [&]() { actx.gain = mute_pref ? 0 : 256 * volume_pref * volume_pref / 100; }; // squared: the steps sound about even
     apply_volume();
     Uint32 focus_gained_ms = 0; // X06: pause when the window loses focus; the game stays paused until a key is pressed
@@ -1547,6 +1552,7 @@ int main(int argc, char **argv) {
         model.pause_focus = pause_focus_pref;
         model.volume = volume_pref;
         model.mute = mute_pref;
+        model.sound_filter = filter_pref;
         model.pad_symbols = pad_symbols;
         if (mn.is_open() && (mn.page() == 4 || mn.page() == 5)) refresh_slots(); // X12: the picker shows what the files say now
         for (int i = 0; i < state::kSlots; ++i) model.slot_line[i] = state::slot_line(i + 1, slot_nfo[i + 1]);
@@ -1596,6 +1602,7 @@ int main(int argc, char **argv) {
         x.pause_focus = pause_focus_pref;
         x.volume = volume_pref;
         x.mute = mute_pref;
+        x.sound_filter = filter_pref;
         note_window();
         x.fullscreen = place.fullscreen;
         x.window_known = place.window_known;
@@ -1967,6 +1974,11 @@ int main(int argc, char **argv) {
             persist();
             say(std::string("Sound: mute ") + (mute_pref ? "on" : "off"));
             break;
+        case Cmd::OutputFilter:
+            filter_pref = (filter_pref + (delta < 0 ? 2 : 1)) % 3;
+            persist();
+            say(std::string("Sound: output filter ") + (filter_pref == 1 ? "soft" : filter_pref == 2 ? "warm" : "off"));
+            break;
         case Cmd::FocusPause:
             pause_focus_pref = !pause_focus_pref;
             persist();
@@ -2023,6 +2035,7 @@ int main(int argc, char **argv) {
             // sound
             volume_pref = d.volume;
             mute_pref = d.mute;
+            filter_pref = d.sound_filter;
             apply_volume();
             // game options: they apply from the next game, like each of them does when it is chosen one by one; nothing restarts
             rules_pref = d.rules_readable;

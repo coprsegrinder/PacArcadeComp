@@ -42,6 +42,7 @@ crt_mask strong
 rules readable
 volume 30
 mute on
+sound_filter warm
 S
 printf 'purist on\n' >> $T/a/settings.cfg    # an old file with the removed key: reported and ignored
 printf 'KEEP-THIS-CONTROLS-FILE\n' > $T/a/controls.cfg; cp $T/a/controls.cfg $T/a/controls.before
@@ -62,7 +63,7 @@ run2 a2 --cmd-at 100:restoredefaults
 run2 a3 --cmd-at 100:restoredefaults
 chk "2. the old 'purist on' line is reported and ignored" "$(grep -c 'ignored: purist on' $T/a2/out.txt)" 1
 for d in a2 a3; do
-  chk "2. $d: every menu key is standard in the file" "$(grep -c '^frame_rate 60$\|^scanlines off$\|^fill off$\|^smooth off$\|^window_frame on$\|^help_panel off$\|^lives 3$\|^bonus 10000$\|^difficulty normal$\|^ghost_names normal$\|^vibration heavy$\|^pad_symbols auto$\|^pause_on_focus_loss on$\|^hints auto$\|^lightbar on$\|^run_summary on$\|^surround black$\|^curve off$\|^glow off$\|^crt_mask off$\|^rules original$\|^volume 100$\|^mute off$' $T/$d/settings.cfg)" 23
+  chk "2. $d: every menu key is standard in the file" "$(grep -c '^frame_rate 60$\|^scanlines off$\|^fill off$\|^smooth off$\|^window_frame on$\|^help_panel off$\|^lives 3$\|^bonus 10000$\|^difficulty normal$\|^ghost_names normal$\|^vibration heavy$\|^pad_symbols auto$\|^pause_on_focus_loss on$\|^hints auto$\|^lightbar on$\|^run_summary on$\|^surround black$\|^curve off$\|^glow off$\|^crt_mask off$\|^rules original$\|^volume 100$\|^mute off$\|^sound_filter off$' $T/$d/settings.cfg)" 24
   chk "2. $d: no restart" "$(grep -c 'Game: restarted' $T/$d/out.txt)" 0
 done
 for d in a2 a3; do

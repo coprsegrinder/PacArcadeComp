@@ -60,6 +60,7 @@ enum class Cmd {
     CheatInvincible, // the INVINCIBLE test cheat (an assist; Esc > CHEATS)
     Volume,     // SOUND page: 0 to 100 % in tenths
     Mute,       // SOUND page
+    OutputFilter, // SOUND page: OFF / SOFT / WARM
     WriteRules, // T02i: write the standard rules.cfg for modders
     Locked
 };
@@ -104,6 +105,7 @@ struct Model {
     bool cheat_invincible = false;              // the INVINCIBLE test cheat is on (session only)
     int volume = 10;                            // tenths (10 = the sound as the machine makes it)
     bool mute = false;
+    int sound_filter = 0;                       // OUTPUT FILTER: 0 off (the sound as the machine makes it), 1 soft, 2 warm
     totals::Totals totals;                      // the STATISTICS page
     unsigned long long ach_mask = 0;            // X25: which achievements are unlocked (bit = achievements::Id)
     std::string slot_line[8];                   // X12: the eight save slots as the pickers show them (state::slot_line), "" = not filled in
@@ -136,6 +138,7 @@ struct Settings {
     bool rules_readable = false; // T02i: key rules (original, readable)
     int volume = 10;             // key volume (0 to 100 %), kept in tenths
     bool mute = false;           // key mute (on, off)
+    int sound_filter = 0;        // key sound_filter (off, soft, warm)
     bool fullscreen = false;     // key fullscreen (on, off): as it was at the end of the last run
     bool window_known = false;   // keys window_x, window_y, window_w, window_h: where the window was when it was last a window
     int window_x = 0, window_y = 0, window_w = 0, window_h = 0;

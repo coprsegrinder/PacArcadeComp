@@ -45,6 +45,7 @@ int main(int argc, char **argv) {
     s.pause_focus = false;
     s.volume = 3;
     s.mute = true;
+    s.sound_filter = 2;
     s.fullscreen = true;
     s.window_known = true;
     s.window_x = -300, s.window_y = 40, s.window_w = 448, s.window_h = 576;
@@ -85,7 +86,7 @@ int main(int argc, char **argv) {
         kv[k] = line.substr(sp + 1);
     }
     CHECK(tidy && !dup && comments == 1, "settings file: one comment line, then one 'key value' line per setting, no blank lines, no repeated key");
-    CHECK(kv.size() == 29 && !kv.count("purist") && !kv.count("vanilla"), "settings file: 29 settings (every field of the Settings table; no purist or vanilla key any more)");
+    CHECK(kv.size() == 30 && !kv.count("purist") && !kv.count("vanilla"), "settings file: 30 settings (every field of the Settings table; no purist or vanilla key any more)");
     menu::Settings t;
     std::string prob;
     CHECK(menu::load_settings(a, t, &prob) && prob.empty(), "settings read back with no problems");

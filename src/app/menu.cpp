@@ -28,7 +28,7 @@ static const Item kGame[] = {{"LIVES", Cmd::Lives, -1},       {"BONUS LIFE", Cmd
                              {"GHOST NAMES", Cmd::Names, -1}, {"APPLY - RESTART", Cmd::Restart, -1}, {"RULES", Cmd::Rules, -1},
                              {"WRITE RULES FILE", Cmd::WriteRules, -1}, {"BACK", Cmd::None, -1}};
 static const Item kCheats[] = {{"INVINCIBLE", Cmd::CheatInvincible, -1}, {"BACK", Cmd::None, -1}};   // page 8: cheats (not part of the game options; session only)
-static const Item kSound[] = {{"MASTER VOLUME", Cmd::Volume, -1}, {"MUTE", Cmd::Mute, -1}, {"BACK", Cmd::None, -1}};   // page 9
+static const Item kSound[] = {{"MASTER VOLUME", Cmd::Volume, -1}, {"MUTE", Cmd::Mute, -1}, {"OUTPUT FILTER", Cmd::OutputFilter, -1}, {"BACK", Cmd::None, -1}};   // page 9
 static const Item kControls[] = {{"DEVICE", Cmd::ControlDevice, -1},   // the standard layout of the Controls page: the device, its bindings, CHANGE BINDINGS under them, then the rest
                                  {"UP", Cmd::BindRow, -2},      {"DOWN", Cmd::BindRow, -2},   {"LEFT", Cmd::BindRow, -2},   {"RIGHT", Cmd::BindRow, -2},
                                  {"COIN", Cmd::BindRow, -2},    {"START1", Cmd::BindRow, -2}, {"START2", Cmd::BindRow, -2},
@@ -133,6 +133,7 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::CheatInvincible: return onoff(m.cheat_invincible && !m.purist);
     case Cmd::Volume: return std::to_string(m.volume * 10) + " PCT";
     case Cmd::Mute: return onoff(m.mute);
+    case Cmd::OutputFilter: return m.sound_filter == 1 ? "SOFT" : m.sound_filter == 2 ? "WARM" : "OFF";
     case Cmd::Rules: return m.purist ? "ORIGINAL" : m.rules_file ? "FILE" : m.rules_readable ? "READABLE" : "ORIGINAL";
     case Cmd::OneButton: return onoff(m.one_button && !m.purist);
     case Cmd::PadSymbols: return m.pad_symbols == 1 ? "XBOX" : m.pad_symbols == 2 ? "PS4" : m.pad_symbols == 3 ? "PS5" : "AUTO";
@@ -169,7 +170,7 @@ static bool is_choice(Cmd c) {
     return c == Cmd::ControlDevice || c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
            c == Cmd::FocusPause || c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve ||
            c == Cmd::CrtLook || c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Frame || c == Cmd::Scaling ||
-           c == Cmd::FullScreen || c == Cmd::Resolution || c == Cmd::HelpPin || c == Cmd::FrameCounter || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute;
+           c == Cmd::FullScreen || c == Cmd::Resolution || c == Cmd::HelpPin || c == Cmd::FrameCounter || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute || c == Cmd::OutputFilter;
 }
 // The menu box as Menu::draw() puts it (keep these numbers in step with draw()).
 static int row_h(int n) { return n > 15 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 15 rows; they get one pixel less so that the box fits the 288-line picture
@@ -857,6 +858,7 @@ bool load_settings(const std::string &path, Settings &s, std::string *problems) 
             const int x = std::atoi(v.c_str());
             if (!v.empty() && x >= 0 && x <= 100 && (x > 0 || v == "0")) s.volume = (x + 5) / 10;
         } else if (k == "mute") s.mute = b(v);
+        else if (k == "sound_filter") s.sound_filter = v == "soft" ? 1 : v == "warm" ? 2 : 0;
         else if (k == "fullscreen") s.fullscreen = b(v);
         else if (k == "window_x" || k == "window_y" || k == "window_w" || k == "window_h") {
             int n = 0;
@@ -912,6 +914,7 @@ bool save_settings(const std::string &path, const Settings &s, std::string *erro
     std::fprintf(f, "rules %s\n", s.rules_readable ? "readable" : "original");                              // T02i
     std::fprintf(f, "volume %d\n", s.volume * 10);
     std::fprintf(f, "mute %s\n", s.mute ? "on" : "off");
+    std::fprintf(f, "sound_filter %s\n", s.sound_filter == 1 ? "soft" : s.sound_filter == 2 ? "warm" : "off");
     std::fprintf(f, "fullscreen %s\n", s.fullscreen ? "on" : "off");
     if (s.window_known) std::fprintf(f, "window_x %d\nwindow_y %d\nwindow_w %d\nwindow_h %d\n", s.window_x, s.window_y, s.window_w, s.window_h);
     std::fclose(f);

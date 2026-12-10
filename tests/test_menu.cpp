@@ -716,6 +716,9 @@ int main(int argc, char **argv) {
             so.key(Key::Down, v);
             expect(so.key(Key::Enter, v).cmd == Cmd::Mute, "Enter on MUTE");
             so.key(Key::Down, v);
+            expect(so.visible_lines(v)[2].find("OUTPUT FILTER") == 0 && so.visible_lines(v)[2].find("OFF") != std::string::npos, "the output filter shows OFF by default");
+            expect(so.key(Key::Enter, v).cmd == Cmd::OutputFilter, "Enter on OUTPUT FILTER");
+            so.key(Key::Down, v);
             expect(so.key(Key::Enter, v).cmd == Cmd::None && so.page() == 0, "BACK leaves the SOUND page");
         }
     }

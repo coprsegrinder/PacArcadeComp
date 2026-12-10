@@ -2,6 +2,7 @@
 #include <cstdio>
 #include "../src/app/haptics.h"
 #include "../src/app/chime.h"
+#include "../src/app/outfilter.h"
 using namespace haptics;
 static int fails = 0, checks = 0;
 static void chk(const char *what, bool ok) {
@@ -236,6 +237,20 @@ int main() {
                                                                              kind_of_sdl_type(4) == Kind::PS4 && kind_of_sdl_type(7) == Kind::PS5 &&
                                                                              kind_of_sdl_type(0) == Kind::Other);
     chk("to_u16", to_u16(0) == 0 && to_u16(1) == 65535 && to_u16(0.5f) >= 32767 && to_u16(2) == 65535 && to_u16(-1) == 0);
+    { // S3: the output filter. Level of a tone through each mode, relative to the tone as made
+        auto level = [](int mode, double hz) {
+            outfilter::Filter f(48000);
+            std::vector<int16_t> s(48000);
+            for (size_t i = 0; i < s.size(); ++i) s[i] = (int16_t)(10000 * std::sin(6.283185307179586 * hz * (double)i / 48000));
+            f.process(s.data(), s.size(), mode);
+            double sum = 0;
+            for (size_t i = 4800; i < s.size(); ++i) sum += (double)s[i] * s[i];
+            return std::sqrt(sum / (double)(s.size() - 4800)) / (10000 / std::sqrt(2.0));
+        };
+        chk("filter off: untouched", std::fabs(level(outfilter::kOff, 12000) - 1) < 0.001 && std::fabs(level(outfilter::kOff, 60) - 1) < 0.001);
+        chk("filter soft: keeps the middle, takes the top", level(outfilter::kSoft, 1000) > 0.98 && level(outfilter::kSoft, 60) > 0.98 && level(outfilter::kSoft, 12000) < 0.45);
+        chk("filter warm: takes more of the top and the deep bass", level(outfilter::kWarm, 1000) > 0.95 && level(outfilter::kWarm, 60) < 0.25 && level(outfilter::kWarm, 12000) < 0.2);
+    }
     { // G7: the achievement's pulse and chime
         Engine e = warm(1, playing());
         e.achievement(); // (in Light too)
