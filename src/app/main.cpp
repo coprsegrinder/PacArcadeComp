@@ -39,7 +39,7 @@
 //         are reachable by pad without any extra binding. Purist mode locks save, load and rewind on the pad too. Test aid: --pad-buttons MS:BUTTON,... pushes real SDL pad-button events
 //         (BUTTON = SDL name such as rightstick, dpdown, a; a leading - releases the button) MS milliseconds after start.
 //   Keys: arrows or W A S D move, 5 inserts a coin, 1 starts one player, 2 starts two players, Esc opens the menu (in --scripted runs it closes the window), F11 toggles full screen,
-//         F5 scanlines, F6 pacing exact/smooth, F7 window frame on/off, F8 whole-number / fill scaling.
+//         F5 scanlines, F6 pacing exact/smooth, F8 whole-number / fill scaling.
 //   Gamepad: d-pad or left stick moves, Back/Select/Share inserts a coin, Start/Options starts one player.
 //   S32 controls (src/app/controls.*): F9 = change the keys (the window title asks for each key in turn; Esc cancels), F10 = change the pad buttons
 //         (coin, start 1, start 2; Backspace = none), F12 = back to the standard controls. The choices are kept in controls.cfg in your AppData folder
@@ -435,7 +435,6 @@ int main(int argc, char **argv) {
     o.scanlines = o.scanlines || st.scanlines;
     o.fit = o.fit || st.fill;
     o.smooth = o.smooth || st.smooth;
-    o.borderless = o.borderless || !st.frame;
     DipSettings dip_chosen;
     dip_chosen.lives = (DipSettings::Lives)st.lives;
     dip_chosen.bonus = (DipSettings::Bonus)st.bonus;
@@ -1860,12 +1859,6 @@ int main(int argc, char **argv) {
             apply_fps();
             persist();
             break;
-        case Cmd::Frame:
-            bordered = !bordered;
-            SDL_SetWindowBordered(win, bordered ? SDL_TRUE : SDL_FALSE);
-            persist();
-            say(std::string("Display: window frame ") + (bordered ? "on" : "off"));
-            break;
         case Cmd::Resolution: { // P2: the next size of the list (every size round); it makes a window of that size and leaves fullscreen
             int cw = 0, ch = 0;
             SDL_GetWindowSize(win, &cw, &ch);
@@ -1996,10 +1989,6 @@ int main(int argc, char **argv) {
             smooth_pref = d.smooth;
             fps_idx = d.fps;
             apply_fps(); // also sets the pacing
-            if (bordered != d.frame) {
-                bordered = d.frame;
-                SDL_SetWindowBordered(win, bordered ? SDL_TRUE : SDL_FALSE);
-            }
             help_pin = d.help_pin;
             summary_pref = d.run_summary;
             counter_pref = d.frame_counter;
@@ -2052,7 +2041,6 @@ int main(int argc, char **argv) {
         if (key == SDLK_F11) do_cmd(menu::Cmd::FullScreen, 1);
         else if (key == SDLK_F5) do_cmd(menu::Cmd::Scanlines, 1);
         else if (key == SDLK_F6) do_cmd(menu::Cmd::Pacing, 1);
-        else if (key == SDLK_F7) do_cmd(menu::Cmd::Frame, 1);
         else if (key == SDLK_F8) do_cmd(menu::Cmd::Scaling, 1);
     };
     auto menu_key = [&](menu::Key k) {

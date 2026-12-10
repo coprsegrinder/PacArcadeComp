@@ -51,7 +51,7 @@ The release folder also contains `REPORT-A-PROBLEM.bat`: start the game with it 
 
 **Display (Esc > DISPLAY)**
 - Window or full screen (F11), integer or fill scaling (F8), optional window frame (F7), ultrawide screens.
-- Display mode and Resolution (Graphics options, under Frame counter): WINDOWED or FULLSCREEN (F11 also switches), and the same 20 window sizes as the other ports; a size makes a window of that size. They replace the rows FULL SCREEN, SCALING and WINDOW FRAME (F7 and F8 still work as keys).
+- Display mode and Resolution (Graphics options, under Frame counter): WINDOWED or FULLSCREEN (F11 also switches), and the same 20 window sizes as the other ports; a size makes a window of that size. They replace the rows FULL SCREEN, SCALING and WINDOW FRAME (the F8 key still switches the scaling; the F7 window-frame key and the frame option are gone: the window always has its frame).
 - Frame counter (Graphics options, under Frame rate; off by default): a small readout of the pictures shown each second, top left.
 - Screen effects: scanlines (F5), CRT shadow mask, glow, curved screen with vignette, and four ready-made CRT presets.
 - Surround: plain black, an original arcade-cabinet look, or an "ambient" glow; or your own picture (`surround.png` next to the exe).

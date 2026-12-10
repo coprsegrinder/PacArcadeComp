@@ -480,7 +480,7 @@ void draw_help(const Gfx &g, uint32_t *out, const Model &m) {
     }; // pad: index into Model::pad_btn / pad_name, or -1
     const L lines[] = {{"ESC", "MENU", false, 0},      {"F1", "PAUSE", false, 1},       {"F2", "SAVE", true, 2},       {"F4", "LOAD", true, 3},
                        {"BKSP", "REWIND", true, 4},    {"F5", "SCANLINES", true, -1}, {"F6", "PACING", true, -1},
-                       {"F7", "FRAME", false, -1},     {"F8", "SCALING", true, -1},     {"F9", "KEYS", false, -1},     {"F10", "PAD", false, -1},
+                       {"F8", "SCALING", true, -1},     {"F9", "KEYS", false, -1},     {"F10", "PAD", false, -1},
                        {"F11", "FULLSCRN", false, -1}, {"F12", "RESET KEYS", false, -1}};
     const bool padset = hints_are_pad(m);
     int x = kPictureW + 6, y = 8;
