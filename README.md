@@ -51,6 +51,7 @@ The release folder also contains `REPORT-A-PROBLEM.bat`: start the game with it 
 
 **Display (Esc > DISPLAY)**
 - Window or full screen (F11), integer or fill scaling (F8), optional window frame (F7), ultrawide screens.
+- Frame counter (Graphics options, under Frame rate; off by default): a small readout of the pictures shown each second, top left.
 - Screen effects: scanlines (F5), CRT shadow mask, glow, curved screen with vignette, and four ready-made CRT presets.
 - Surround: plain black, an original arcade-cabinet look, or an "ambient" glow; or your own picture (`surround.png` next to the exe).
 - **Frame rate** (new in 2.1.0): 30, 60, 75, 100, 120, 144 or unlocked. The game itself always runs at the arcade's own speed; a higher frame rate only makes the sprites move more smoothly on your screen, like a modern game. 60 is the classic setting. Details: [docs/notes/frame_rate.md](docs/notes/frame_rate.md).
