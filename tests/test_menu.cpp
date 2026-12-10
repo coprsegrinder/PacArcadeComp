@@ -75,12 +75,23 @@ int main(int argc, char **argv) {
         Model pm = m; pm.purist = true; Menu p2; p2.open(); for (int i = 0; i < at; ++i) p2.key(Key::Down, pm); p2.key(Key::Enter, pm);
         expect(p2.key(Key::Enter, pm).cmd == Cmd::Locked, "INVINCIBLE is locked in Purist mode");
     }
+    // P2: DISPLAY MODE and RESOLUTION replace FULL SCREEN, SCALING and WINDOW FRAME on the Graphics page; the list is the 20 sizes of the standard
+    {
+        Model rm;
+        rm.win_w = 1920; rm.win_h = 1080; rm.desk_w = 2560; rm.desk_h = 1440;
+        expect(label_of(Cmd::FullScreen) == "DISPLAY MODE" && value_text(Cmd::FullScreen, rm) == "WINDOWED", "P2: DISPLAY MODE shows WINDOWED");
+        expect(label_of(Cmd::Resolution) == "RESOLUTION" && value_text(Cmd::Resolution, rm) == "1920X1080", "P2: RESOLUTION shows the window size");
+        rm.fullscreen = true;
+        expect(value_text(Cmd::FullScreen, rm) == "FULLSCREEN" && value_text(Cmd::Resolution, rm) == "2560X1440", "P2: fullscreen shows the screen size");
+        expect(label_of(Cmd::Frame).empty() && label_of(Cmd::Scaling).empty(), "P2: no WINDOW FRAME or SCALING row any more");
+        expect(kResolutionCount == 20 && resolution_index(1920, 1080) == 8 && resolution_index(1000, 700) == -1 && kResolutions[19].w == 5120, "P2: the 20 sizes in the standard order");
+    }
     // every function key has a menu item whose label names it
     struct FK {
         Cmd c;
         const char *k;
-    } fks[] = {{Cmd::SaveState, "F2"}, {Cmd::LoadState, "F4"}, {Cmd::Scanlines, "F5"},   {Cmd::Pacing, "F6"},        {Cmd::Frame, "F7"},
-               {Cmd::Scaling, "F8"},   {Cmd::Bindings, "F9"},  {Cmd::FullScreen, "F11"}, {Cmd::ResetControls, "F12"}};
+    } fks[] = {{Cmd::SaveState, "F2"}, {Cmd::LoadState, "F4"}, {Cmd::Scanlines, "F5"},   {Cmd::Pacing, "F6"},
+               {Cmd::Bindings, "F9"}, {Cmd::ResetControls, "F12"}};
     for (const FK &f : fks) expect(label_of(f.c).find(f.k) != std::string::npos, std::string("menu item for ") + f.k + " is labelled with it (" + label_of(f.c) + ")");
     // values
     m.lives = 3;
@@ -813,8 +824,8 @@ int main(int argc, char **argv) {
         for (const std::string &l : fmn.visible_lines(fm))
             if (l.find("PAUSE WHEN LEFT") == 0) found = true;
         expect(found, "X06: the item is on the Graphics page");
-        for (int i = 0; i < 14; ++i) { fmn.key(Key::Down, fm); }
-        expect(fmn.cursor() == 14 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
+        for (int i = 0; i < 13; ++i) { fmn.key(Key::Down, fm); }
+        expect(fmn.cursor() == 13 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
         Model pm;
         pm.purist = true;
         expect(locked(Cmd::FocusPause, pm) && value_text(Cmd::FocusPause, pm) == "OFF", "X06: locked and OFF in Purist mode");

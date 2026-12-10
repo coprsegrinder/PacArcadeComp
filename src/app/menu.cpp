@@ -1,5 +1,6 @@
 // menu.cpp: drawing and handling of the pause menu declared in menu.h (compiled as part of the program in main.cpp). It only returns commands.
 #include "menu.h"
+#include "resolutions.h"
 #include <filesystem>
 #include "crt.h" // X43: the CRT look presets
 #include <algorithm>
@@ -40,11 +41,10 @@ static const Item kControls[] = {{"DEVICE", Cmd::ControlDevice, -1},   // the st
                                  {"BACK", Cmd::None, -1}};
 static const Item kDisplay[] = {{"FRAME RATE", Cmd::FrameRate, -1},
                                 {"FRAME COUNTER", Cmd::FrameCounter, -1},
+                                {"DISPLAY MODE", Cmd::FullScreen, -1},
+                                {"RESOLUTION", Cmd::Resolution, -1},
                                 {"SCANLINES F5", Cmd::Scanlines, -1},
                                 {"SMOOTH PACING F6", Cmd::Pacing, -1},
-                                {"WINDOW FRAME F7", Cmd::Frame, -1},
-                                {"SCALING F8", Cmd::Scaling, -1},
-                                {"FULL SCREEN F11", Cmd::FullScreen, -1},
                                 {"HELP PANEL", Cmd::HelpPin, -1},
                                 {"RUN SUMMARY", Cmd::RunSummary, -1},
                                 {"CRT FILTER", Cmd::CrtLook, -1},
@@ -139,7 +139,10 @@ std::string value_text(Cmd c, const Model &m) {
     case Cmd::Pacing: return (m.smooth && !m.purist) ? "SMOOTH" : "EXACT";
     case Cmd::Frame: return onoff(m.frame);
     case Cmd::Scaling: return (m.fill && !m.purist) ? "FILL" : "WHOLE";
-    case Cmd::FullScreen: return onoff(m.fullscreen);
+    case Cmd::FullScreen: return m.fullscreen ? "FULLSCREEN" : "WINDOWED";
+    case Cmd::Resolution: // the box is 24 characters wide: no room for the shape (4:3 ...) as the other ports show it
+        if (m.fullscreen) return m.desk_w > 0 ? std::to_string(m.desk_w) + "X" + std::to_string(m.desk_h) : "DESKTOP";
+        return m.win_w > 0 ? std::to_string(m.win_w) + "X" + std::to_string(m.win_h) : "WINDOW";
     case Cmd::HelpPin: return onoff(m.help_pin);
     case Cmd::FrameCounter: return onoff(m.frame_counter);
     case Cmd::Resume: return m.pad_name[0];
@@ -153,7 +156,7 @@ static bool is_choice(Cmd c) {
     return c == Cmd::ControlDevice || c == Cmd::Lives || c == Cmd::Bonus || c == Cmd::Difficulty || c == Cmd::Names || c == Cmd::OneButton || c == Cmd::Vibration || c == Cmd::PadSymbols ||
            c == Cmd::FocusPause || c == Cmd::Hints || c == Cmd::Lightbar || c == Cmd::RunSummary || c == Cmd::CrtMask || c == Cmd::Glow || c == Cmd::Curve ||
            c == Cmd::CrtLook || c == Cmd::Surround || c == Cmd::FrameRate || c == Cmd::Scanlines || c == Cmd::Pacing || c == Cmd::Frame || c == Cmd::Scaling ||
-           c == Cmd::FullScreen || c == Cmd::HelpPin || c == Cmd::FrameCounter || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute;
+           c == Cmd::FullScreen || c == Cmd::Resolution || c == Cmd::HelpPin || c == Cmd::FrameCounter || c == Cmd::Rules || c == Cmd::CheatInvincible || c == Cmd::Volume || c == Cmd::Mute;
 }
 // The menu box as Menu::draw() puts it (keep these numbers in step with draw()).
 static int row_h(int n) { return n > 15 ? 11 : n > 14 ? 13 : 14; }   // S34E: the DISPLAY page has 15 rows; they get one pixel less so that the box fits the 288-line picture

@@ -1522,6 +1522,10 @@ int main(int argc, char **argv) {
         model.frame = bordered;
         model.fill = fit == display::Fit::Fill;
         model.fullscreen = (SDL_GetWindowFlags(win) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0;
+        if (!model.fullscreen) SDL_GetWindowSize(win, &model.win_w, &model.win_h);
+        else if (place.window_known) model.win_w = place.window_w, model.win_h = place.window_h;
+        SDL_DisplayMode dm{};
+        if (SDL_GetDesktopDisplayMode(SDL_GetWindowDisplayIndex(win), &dm) == 0) model.desk_w = dm.w, model.desk_h = dm.h;
         model.one_button = bind.one_button_start;
         model.help_pin = help_pin;
         model.vibration = vib_pref;
@@ -1862,6 +1866,22 @@ int main(int argc, char **argv) {
             persist();
             say(std::string("Display: window frame ") + (bordered ? "on" : "off"));
             break;
+        case Cmd::Resolution: { // P2: the next size of the list (every size round); it makes a window of that size and leaves fullscreen
+            int cw = 0, ch = 0;
+            SDL_GetWindowSize(win, &cw, &ch);
+            if (SDL_GetWindowFlags(win) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) {
+                if (place.window_known) cw = place.window_w, ch = place.window_h;
+                SDL_SetWindowFullscreen(win, 0);
+            }
+            const int now = menu::resolution_index(cw, ch), n = menu::kResolutionCount;
+            const int next = now < 0 ? (delta < 0 ? n - 1 : 0) : (now + (delta < 0 ? n - 1 : 1)) % n;
+            SDL_SetWindowSize(win, menu::kResolutions[next].w, menu::kResolutions[next].h);
+            SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+            note_window();
+            persist();
+            say(std::string("Display: window ") + std::to_string(menu::kResolutions[next].w) + "x" + std::to_string(menu::kResolutions[next].h));
+            break;
+        }
         case Cmd::Scaling:
             fit = fit == display::Fit::Integer ? display::Fit::Fill : display::Fit::Integer;
             persist();

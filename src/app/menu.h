@@ -35,6 +35,7 @@ enum class Cmd {
     Frame,
     Scaling,
     FullScreen,
+    Resolution, // P2: the window size, one of the 20 of the list; a choice makes a window of that size
     HelpPin,
     RestoreDefaults, // the question page RESTORE DEFAULTS? > YES: every setting the menu keeps goes back to its standard value; no restart
     Quit,
@@ -71,6 +72,7 @@ const char *pad_type_word(PadType t); // "XBOX", "PS4", "PS5", "PAD", "" for non
 // X12: pages 4 (SAVE STATE) and 5 (LOAD STATE) list the eight save slots; Enter on a slot returns Cmd::SaveSlot / LoadSlot with delta = the slot number 1..8.
 // What the menu shows (the program fills it from its real state before every key and every drawing).
 struct Model {
+    int win_w = 0, win_h = 0, desk_w = 0, desk_h = 0; // P2: the window size (the remembered one in fullscreen) and the screen size, for the RESOLUTION row
     bool purist = false, scanlines = false, smooth = false, frame = true, fill = false, fullscreen = false, one_button = true, help_pin = false;
     int fps = 1;                        // 2.1.0: index in fps_table(): 0 30, 1 60, 2 75, 3 100, 4 120, 5 144, 6 unlocked (display only; the game always runs at 60.606 ticks per second)
     int vibration = 2;                  // S34R: 0 off, 1 light, 2 full
