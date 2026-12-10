@@ -74,6 +74,7 @@
 #include "lastdevice.h"   // X07: which device was used last
 #include "events.h"       // X01: game event reader (reads memory only)
 #include "achievements.h" // X25: local achievements (reads events only)
+#include "chime.h"        // G7
 #include "crt.h"          // X40: the CRT shadow mask (drawn over the scaled picture; never touches the emulated picture)
 #include "firstrun.h"     // S35: first-run ROM finder
 #include "surround.h"     // X44: the background layer around the picture
@@ -710,6 +711,7 @@ int main(int argc, char **argv) {
     uint64_t audio_frames = 0;
     double level_smooth = (double)level_target;
     if (adev && !o.audio_capture.empty()) actx.capture_max = (size_t)audio_rate * 150, actx.capture.reserve(actx.capture_max);
+    chime::Chime unlock_chime(audio_rate); // G7: mixed into the game's sound when an achievement is earned
     // the machine side of the sound: after each frame hand the chip its registers and the sound-enable latch, make 1,584 samples, resample, queue
     auto make_sound = [&]() {
         if (!adev) return;
@@ -744,6 +746,7 @@ int main(int argc, char **argv) {
         }
         rs.clear();
         resampler.process(chip.data(), chip.size(), rs);
+        unlock_chime.mix(rs.data(), rs.size()); // (the volume and the mute are applied after the queue, so they cover it)
         size_t put = ring.write(rs.data(), rs.size());
         astats.dropped_samples += rs.size() - put;
         ++audio_frames;
@@ -1260,6 +1263,9 @@ int main(int argc, char **argv) {
             if (ach.feed(stc.log(), achievements::counts_for_achievements(keeper.rule().mask()) && game_settings_standard())) { // X25 + S34E
                 for (int id : ach.newly()) {
                     popup.push(id);
+                    unlock_chime.start();     // G7: the chime, one pulse and gold on the light bar, each under its own setting
+                    hx.achievement();
+                    lbd.achievement();
                     say(std::string("Achievement unlocked: ") + achievements::def(id).name + " at machine frame " + std::to_string(ticks));
                 }
                 if (ach.dirty() && !ach_path.empty() && !ach.save(ach_path)) say("Achievements: could not save " + ach_path);

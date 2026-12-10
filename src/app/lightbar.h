@@ -5,6 +5,7 @@
 //   While the ghosts are frightened (4DA6 = 1): blue-white.   Colours between these fade over a few frames (kFadeStep per frame and channel).
 //   X11: a red flash when Pac-Man dies, a green flash for an extra life, a white pulse when a round is cleared; dark during game over and the attract screens (no game running),
 //   yellow again as soon as a new game starts.
+//   An achievement earned: gold and a lighter gold in turn for 1.5 s (it waits behind a death's red flash).
 //   Menu / paused / bindings screen / window-focus pause: dim blue.   Option off: the bar is put out.   Purist mode: the program does not touch the bar
 //   (if it had set a colour before, the neutral blue is put back once).   On exit (or when the pad goes away) the neutral blue is put back.
 #pragma once
@@ -34,6 +35,8 @@ inline const FlashDef &flash_def(Flash f) {
     static const FlashDef t[] = {{"none", {0, 0, 0}, 1, 1}, {"death", {255, 0, 0}, 72, 2}, {"extra life", {0, 255, 0}, 60, 3}, {"round cleared", {255, 255, 255}, 96, 3}};
     return t[(int)f];
 }
+const Rgb kGold = {255, 170, 0}, kPaleGold = {255, 230, 120}; // an achievement earned
+const int kGoldFrames = 90, kGoldBlink = 8;                    // 1.5 s; frames of each of the two
 const int kNearPixels = 28, kFadeStep = 32, kSelfTestFrames = 320; // nothing is judged during the board's power-on self-test (it fills memory with test patterns)
 
 enum class Scene { Play, Menu };
@@ -138,7 +141,12 @@ public:
         base_ = fade ? step_towards(base_, want) : want;
         last_play_ = (mood == Mood::Safe || mood == Mood::Near || mood == Mood::Frightened);
         Rgb shown = base_;
-        if (flash_ != Flash::None && !purist && enabled && scene == Scene::Play) { // the flash lies over the colour: bright at the start of each pulse, dying away
+        const bool gold = gold_ > 0 && flash_ != Flash::Death && !purist && enabled && scene == Scene::Play;
+        if (gold) {
+            shown = (gold_ / kGoldBlink) % 2 != 0 ? kPaleGold : kGold;
+            --gold_;
+        }
+        if (!gold && flash_ != Flash::None && !purist && enabled && scene == Scene::Play) { // the flash lies over the colour: bright at the start of each pulse, dying away
             const FlashDef &d = flash_def(flash_);
             const float ph = std::fmod((float)flash_age_ * d.pulses / d.length, 1.0f), b = 1.0f - ph;
             auto mix = [&](uint8_t x, uint8_t y) -> uint8_t { return (uint8_t)(x + (y - (int)x) * b + 0.5f); };
@@ -174,6 +182,7 @@ public:
         mood_ = Mood::None;
         have_prev_ = false;
         flash_ = Flash::None;
+        gold_ = 0;
     } // a new pad: send again
     // After a load, a rewind, a restart: nothing is compared with the frame before. A restart (power_on) also runs the self-test again.
     void discontinuity(bool power_on = false) {
@@ -181,6 +190,7 @@ public:
         flash_ = Flash::None;
         if (power_on) frames_ = 0;
     }
+    void achievement() { gold_ = kGoldFrames; } // an achievement was earned: gold from the next update on
     bool sent() const { return sent_; }
     Mood mood() const { return mood_; }
     bool mood_changed() const { return mood_changed_; }    // set by the last update(): a new mood (the log writes one line per mood change)
@@ -215,7 +225,7 @@ private:
     Rgb last_, base_, target_;
     Mood mood_ = Mood::None;
     Flash flash_ = Flash::None, flash_started_ = Flash::None;
-    int flash_age_ = 0, frames_ = 0;
+    int flash_age_ = 0, frames_ = 0, gold_ = 0;
     Situation prev_;
 };
 

@@ -7,6 +7,7 @@
 //   FRUIT       two quick taps                           EXTRA LIFE   three rising taps
 //   DEATH       a long rumble that fades with a crumbling stutter (the death animation)
 //   LEVEL DONE  two celebration pulses                   FRIGHT END   a soft tick when the ghosts stop being blue
+//   ACHIEVEMENT one short pulse (an achievement was just earned)
 //   NEAR        a heartbeat (lub-dub) that gets stronger when a ghost that can hurt you is close
 // Purist mode has no vibration (the arcade had none).
 //
@@ -21,9 +22,9 @@
 
 namespace haptics {
 
-enum Fx { kCoin, kDot, kEnergizer, kGhost, kFruit, kExtraLife, kDeath, kLevelDone, kFrightEnd, kNear, kFxCount };
+enum Fx { kCoin, kDot, kEnergizer, kGhost, kFruit, kExtraLife, kDeath, kLevelDone, kFrightEnd, kNear, kAchievement, kFxCount };
 inline const char *name(int fx) {
-    static const char *n[] = {"COIN", "DOT", "ENERGIZER", "GHOST EATEN", "FRUIT", "EXTRA LIFE", "DEATH", "LEVEL DONE", "FRIGHT END", "GHOST NEAR"};
+    static const char *n[] = {"COIN", "DOT", "ENERGIZER", "GHOST EATEN", "FRUIT", "EXTRA LIFE", "DEATH", "LEVEL DONE", "FRIGHT END", "GHOST NEAR", "ACHIEVEMENT"};
     return fx >= 0 && fx < kFxCount ? n[fx] : "?";
 }
 
@@ -72,6 +73,7 @@ public:
         near_phase_ = -1;
     } // after a load, rewind, restart or pause: do not compare with an old frame
     void silence() { fx_.clear(); }
+    void achievement() { start(kAchievement, 1.0f); } // an achievement was earned
     void preview() { start(kEnergizer, 1.0f); } // a taste of the new strength when it is changed in the menu
 
     static int dist(const Snap &s, int i) { return std::max(std::abs(s.ghost_y[i] - s.pac_y), std::abs(s.ghost_x[i] - s.pac_x)); }
@@ -157,6 +159,7 @@ private:
         case kLevelDone: return 40;
         case kFrightEnd: return 5;
         case kNear: return 8;
+        case kAchievement: return 16;
         case kNear + 100: return 6;
         default: return 1;
         }
@@ -217,6 +220,12 @@ private:
             break;
         }
         case kFrightEnd: *h = 0.35f; break;
+        case kAchievement: { // full, then falling over the last quarter
+            const float s = a < 12 ? 1.0f : (n - a) / 4.0f;
+            *l = 0.43f * s;
+            *h = 0.67f * s;
+            break;
+        }
         case kNear: *l = 0.55f * p * k; break;
         default: *l = 0.35f * p * k; break;
         }

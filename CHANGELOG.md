@@ -3,6 +3,7 @@
 Version numbers follow `major.minor.patch`. The exe's version is set in `dist/res/app.rc` and `tools/package.sh`.
 
 ## Unreleased
+- **An achievement earned is more than a pop-up (G7):** a short four-note chime (Volume and Mute apply), one pulse on the pad (Vibration) and 1.5 seconds of gold on the light bar (Light bar), as in the other Pac-Man ports.
 -- **STATISTICS page:** lifetime totals under ACHIEVEMENTS on the first menu page, the same nine as in the other Pac-Man ports, kept in `statistics.cfg` next to `controls.cfg`. Every game counts (helped or not), the demo does not, Purist mode counts nothing, and RESTORE DEFAULTS keeps them. The per-run summary after a game is unchanged. Tests: tests/test_totals.sh, tests/test_menu.cpp.
  **New Game (G2):** the second row of the main page in every port, labelled NEW GAME; it asks first (NO is chosen), YES restarts. Replaces the Arcade's RESTART GAME row (APPLY - RESTART on the game options stays).
 - **Menu standard (the same in all five ports):** the main page reads RESUME, SAVE STATE, LOAD STATE, GAME OPTIONS, GRAPHICS OPTIONS (was DISPLAY), SOUND, CONTROLS, ACHIEVEMENTS, CHEATS, RESTART GAME, RESTORE DEFAULTS, QUIT GAME. VOLUME is MASTER VOLUME, CRT LOOK is CRT FILTER, LIGHTBAR is LIGHT BAR, and FOCUS LOSS PAUSE moved from Controls to the end of GRAPHICS OPTIONS as PAUSE WHEN LEFT. On Controls the order is CHANGE BINDINGS, RESET KEYS, VIBRATION, LIGHT BAR, then the rest.

@@ -1,6 +1,7 @@
 // S34R: the vibration engine (src/app/haptics.h) on made-up frame snapshots. No ROM, no window, no SDL.
 #include <cstdio>
 #include "../src/app/haptics.h"
+#include "../src/app/chime.h"
 using namespace haptics;
 static int fails = 0, checks = 0;
 static void chk(const char *what, bool ok) {
@@ -235,6 +236,35 @@ int main() {
                                                                              kind_of_sdl_type(4) == Kind::PS4 && kind_of_sdl_type(7) == Kind::PS5 &&
                                                                              kind_of_sdl_type(0) == Kind::Other);
     chk("to_u16", to_u16(0) == 0 && to_u16(1) == 65535 && to_u16(0.5f) >= 32767 && to_u16(2) == 65535 && to_u16(-1) == 0);
+    { // G7: the achievement's pulse and chime
+        Engine e = warm(1, playing());
+        e.achievement(); // (in Light too)
+        chk("achievement: both motors", e.current(flat, false).low > 0.2f && e.current(flat, false).high > 0.35f);
+        for (int i = 0; i < 16; ++i) e.advance();
+        chk("achievement: 16 frames, then quiet", e.active() == 0);
+        Engine off = warm(0, playing());
+        off.achievement();
+        chk("achievement: nothing with vibration off", off.active() == 0);
+        chime::Chime c(48000);
+        std::vector<int16_t> a(48000, 0);
+        chk("chime: silent until started", !c.sounding());
+        c.start();
+        c.mix(a.data(), a.size());
+        int peak = 0;
+        size_t last = 0;
+        for (size_t i = 0; i < a.size(); ++i) {
+            if (std::abs((int)a[i]) > peak) peak = std::abs((int)a[i]);
+            if (a[i]) last = i;
+        }
+        chk("chime: heard, well under full scale", peak > 4000 && peak < 8000);
+        chk("chime: 0.44 s", !c.sounding() && last < c.length() && c.length() == 21120);
+        std::vector<int16_t> loud(480, 32767);
+        c.start();
+        c.mix(loud.data(), loud.size());
+        int low = 32767;
+        for (int16_t v : loud) low = v < low ? v : low;
+        chk("chime: held inside 16 bits", low > 20000);
+    }
     std::printf("%s: %d checks, %d failed\n", fails ? "FAIL" : "PASS", checks, fails);
     return fails ? 1 : 0;
 }

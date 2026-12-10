@@ -333,6 +333,23 @@ int main() {
         chk("Purist: a flash colour is never sent (the neutral blue goes back once)", pack(o), pack(kNeutral));
         chk("Purist: and then nothing", r.d.update(true, true, true, Scene::Play, &r.s, &o), 0);
     }
+    { // G7: an achievement earned: gold and pale gold in turn for 1.5 s
+        Driver p;
+        p.update(true, true, false, Scene::Play, nullptr, &c);
+        p.achievement();
+        int golds = 0, pales = 0;
+        for (int i = 0; i < kGoldFrames; ++i) {
+            p.update(true, true, false, Scene::Play, nullptr, &c);
+            golds += pack(c) == pack(kGold);
+            pales += pack(c) == pack(kPaleGold);
+        }
+        chk("achievement: both golds were shown", golds > 0 && pales > 0, 1);
+        chk("achievement: then yellow again", p.update(true, true, false, Scene::Play, nullptr, &c) && pack(c) == pack(kYellow), 1);
+        Driver q;
+        q.update(true, false, false, Scene::Play, nullptr, &c);
+        q.achievement();
+        chk("achievement: nothing with the light bar off", q.update(true, false, false, Scene::Play, nullptr, &c), 0);
+    }
     std::printf("%d checks, %d failed\n%s\n", checks, fails, fails ? "RESULT: FAIL" : "RESULT: PASS");
     return fails ? 1 : 0;
 }
