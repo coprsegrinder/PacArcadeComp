@@ -1397,7 +1397,6 @@ int main(int argc, char **argv) {
             std::string kn = it.substr(0, at);
             SDL_Keycode kc = kn == "F5"    ? SDLK_F5
                              : kn == "F6"  ? SDLK_F6
-                             : kn == "F7"  ? SDLK_F7
                              : kn == "F8"  ? SDLK_F8
                              : kn == "F11" ? SDLK_F11
                                            : SDLK_UNKNOWN;
