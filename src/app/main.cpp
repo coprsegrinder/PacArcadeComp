@@ -20,7 +20,7 @@
 //   --pacing smooth   one machine tick every N display refreshes when N refreshes are within 3 % of the arcade rate (180 Hz: N = 3 = 60.000 ticks/s,
 //                     1.00 % slower than 60.606), so every picture is shown equally long. exact (default): 60.606 ticks per second, some pictures stay one refresh longer.
 //   --ticks N         stop after exactly N machine ticks and print a hash of the machine's memory (the same N ticks must give the same hash whatever the options).
-//   --sim-refresh HZ  pretend the screen refreshes at HZ (for pacing tests where no real screen is available); --keys: press keys at tick numbers (F5, F6, F7, F8, F11).
+//   --sim-refresh HZ  pretend the screen refreshes at HZ (for pacing tests where no real screen is available); --keys: press keys at tick numbers (F5, F6, F11).
 //   S33: F1 = pause / resume, F2 = quick save (also written to quicksave.sav next to controls.cfg), F4 = quick load, hold Backspace = rewind (the last 30 seconds).
 //        The high score is kept in highscore.txt next to controls.cfg: put into the game once when the attract screen first appears, written when a game ends
 //        with a record. After F4 the saved high score is the one the state had when it was saved; scores made after a load or rewind never count. --no-hiscore turns the file off, --hiscore FILE moves it.
@@ -39,7 +39,7 @@
 //         are reachable by pad without any extra binding. Purist mode locks save, load and rewind on the pad too. Test aid: --pad-buttons MS:BUTTON,... pushes real SDL pad-button events
 //         (BUTTON = SDL name such as rightstick, dpdown, a; a leading - releases the button) MS milliseconds after start.
 //   Keys: arrows or W A S D move, 5 inserts a coin, 1 starts one player, 2 starts two players, Esc opens the menu (in --scripted runs it closes the window), F11 toggles full screen,
-//         F5 scanlines, F6 pacing exact/smooth, F8 whole-number / fill scaling.
+//         F5 scanlines, F6 pacing exact/smooth.
 //   Gamepad: d-pad or left stick moves, Back/Select/Share inserts a coin, Start/Options starts one player.
 //   S32 controls (src/app/controls.*): F9 = change the keys (the window title asks for each key in turn; Esc cancels), F10 = change the pad buttons
 //         (coin, start 1, start 2; Backspace = none), F12 = back to the standard controls. The choices are kept in controls.cfg in your AppData folder
@@ -434,7 +434,6 @@ int main(int argc, char **argv) {
 #endif
         );
     o.scanlines = o.scanlines || st.scanlines;
-    o.fit = o.fit || st.fill;
     o.smooth = o.smooth || st.smooth;
     DipSettings dip_chosen;
     dip_chosen.lives = (DipSettings::Lives)st.lives;
@@ -1410,7 +1409,6 @@ int main(int argc, char **argv) {
             std::string kn = it.substr(0, at);
             SDL_Keycode kc = kn == "F5"    ? SDLK_F5
                              : kn == "F6"  ? SDLK_F6
-                             : kn == "F8"  ? SDLK_F8
                              : kn == "F11" ? SDLK_F11
                                            : SDLK_UNKNOWN;
             if (kc != SDLK_UNKNOWN) keyat.push_back({std::atol(it.c_str() + at + 1), kc, false});
@@ -1888,11 +1886,6 @@ int main(int argc, char **argv) {
             say(std::string("Display: window ") + std::to_string(menu::kResolutions[next].w) + "x" + std::to_string(menu::kResolutions[next].h));
             break;
         }
-        case Cmd::Scaling:
-            fit = fit == display::Fit::Integer ? display::Fit::Fill : display::Fit::Integer;
-            persist();
-            say(std::string("Display: ") + (fit == display::Fit::Fill ? "fill" : "whole-number") + " scaling");
-            break;
         case Cmd::FullScreen: {
             bool fs = SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP;
             note_window();
@@ -2054,7 +2047,6 @@ int main(int argc, char **argv) {
         if (key == SDLK_F11) do_cmd(menu::Cmd::FullScreen, 1);
         else if (key == SDLK_F5) do_cmd(menu::Cmd::Scanlines, 1);
         else if (key == SDLK_F6) do_cmd(menu::Cmd::Pacing, 1);
-        else if (key == SDLK_F8) do_cmd(menu::Cmd::Scaling, 1);
     };
     auto menu_key = [&](menu::Key k) {
         fill_model();

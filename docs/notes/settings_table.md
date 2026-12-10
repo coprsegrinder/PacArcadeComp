@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | frame_rate | 60, 30, 75, 100, 120, 144, unlocked | DISPLAY > FRAME RATE | yes (always 60) | RESTORE DEFAULTS (no restart) |
 | scanlines | off, on | DISPLAY > SCANLINES F5 | yes | RESTORE DEFAULTS (no restart) |
-| fill | off, on | DISPLAY > SCALING F8 | yes | RESTORE DEFAULTS (no restart) |
+| fill | off, on (ignored: the scaling is always whole-number) | none | yes | RESTORE DEFAULTS (no restart) |
 | smooth | off, on | DISPLAY > SMOOTH PACING F6 | yes | RESTORE DEFAULTS (no restart) |
 | window_frame | on, off | DISPLAY > WINDOW FRAME F7 | no | RESTORE DEFAULTS (no restart) |
 | help_panel | off, on | DISPLAY > HELP PANEL | no | RESTORE DEFAULTS (no restart) |
@@ -33,7 +33,7 @@
 (Menu names are as shown on screen; the CRT LOOK row sets mask, glow, curve and scanlines together from four presets and has no key of its own.)
 
 ## Keys (every key the program handles is listed in the help panel)
-ESC menu, F1 pause, F2 save state, F4 load state, Backspace rewind, F5 scanlines, F6 pacing, F7 window frame, F8 scaling, F9 keys page, F10 pad page, F11 full screen, F12 reset controls. The new extras after S34 (CRT mask, glow, curve, presets, surround, cabinet picture, Ambient) have no keys of their own: they live in the menu (Esc > DISPLAY) so that no new key could clash with the game's controls. Every pad command has a picture in the pad help panel.
+ESC menu, F1 pause, F2 save state, F4 load state, Backspace rewind, F5 scanlines, F6 pacing, F9 keys page, F10 pad page, F11 full screen, F12 reset controls. The new extras after S34 (CRT mask, glow, curve, presets, surround, cabinet picture, Ambient) have no keys of their own: they live in the menu (Esc > DISPLAY) so that no new key could clash with the game's controls. Every pad command has a picture in the pad help panel.
 
 ## Rules (T02i)
 `rules original` (the standard) runs the original ROM routines. `rules readable` runs the proved readable rules (src/logic, wired in src/rules): the game plays exactly the same, frame for frame (tests/test_rules_all.sh).

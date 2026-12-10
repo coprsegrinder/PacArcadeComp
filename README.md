@@ -50,8 +50,8 @@ The release folder also contains `REPORT-A-PROBLEM.bat`: start the game with it 
 - Restart game, quit game (asks "enter again to quit"), saved high score.
 
 **Display (Esc > DISPLAY)**
-- Window or full screen (F11), integer or fill scaling (F8), optional window frame (F7), ultrawide screens.
-- Display mode and Resolution (Graphics options, under Frame counter): WINDOWED or FULLSCREEN (F11 also switches), and the same 20 window sizes as the other ports; a size makes a window of that size. They replace the rows FULL SCREEN, SCALING and WINDOW FRAME (the F8 key still switches the scaling; the F7 window-frame key and the frame option are gone: the window always has its frame).
+- Window or full screen (F11), whole-number scaling, ultrawide screens.
+- Display mode and Resolution (Graphics options, under Frame counter): WINDOWED or FULLSCREEN (F11 also switches), and the same 20 window sizes as the other ports; a size makes a window of that size. They replace the rows FULL SCREEN, SCALING and WINDOW FRAME (the F7 and F8 keys and their options are gone: the window always has its frame, and the picture is always scaled by whole numbers).
 - Frame counter (Graphics options, under Frame rate; off by default): a small readout of the pictures shown each second, top left.
 - Screen effects: scanlines (F5), CRT shadow mask, glow, curved screen with vignette, and four ready-made CRT presets.
 - Surround: plain black, an original arcade-cabinet look, or an "ambient" glow; or your own picture (`surround.png` next to the exe).
@@ -84,8 +84,7 @@ The release folder also contains `REPORT-A-PROBLEM.bat`: start the game with it 
 | **1** / **2** | Start 1 / 2 players | **F1** | Pause |
 | Arrows or **W A S D** | Move | **F2** / **F4** | Save / load state |
 | **Backspace** | Rewind | **F5** | Scanlines |
-| **F6** | Smooth pacing | **F7** | Window frame |
-| **F8** | Scaling | **F9** / **F10** | Keys page / pad page |
+| **F6** | Smooth pacing | **F9** / **F10** | Keys page / pad page |
 | **F11** | Full screen | **F12** | Reset controls to standard |
 
 Everything can be changed in Esc > CONTROLS. The complete list of settings and where to find them is in [docs/notes/settings_table.md](docs/notes/settings_table.md).
@@ -108,7 +107,7 @@ There is no Purist item and no Vanilla switch in the menu. Instead there is one 
 
 **There is no sound.** Check the Windows output device and volume, then restart the game.
 
-**The picture is blurry / has black bars.** Esc > DISPLAY > SCALING (F8) switches between sharp integer scaling and fill. Black bars are normal at non-matching window shapes.
+**The picture is blurry / has black bars.** The picture is scaled by whole numbers, so it stays sharp. Black bars are normal at sizes that are not a multiple of the arcade picture; try another size under Esc > GRAPHICS OPTIONS > RESOLUTION.
 
 **My pad is not recognised.** Plug it in before starting, then press a button once; the program shows "NO PAD CONNECTED" otherwise. Xbox, PlayStation 4 and PlayStation 5 pads are supported and tested; other pads may work but are untested.
 
