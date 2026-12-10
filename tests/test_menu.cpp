@@ -847,7 +847,7 @@ int main(int argc, char **argv) {
         for (const std::string &l : fmn.visible_lines(fm))
             if (l.find("PAUSE WHEN LEFT") == 0) found = true;
         expect(found, "X06: the item is on the Graphics page");
-        for (int i = 0; i < 13; ++i) { fmn.key(Key::Down, fm); }
+        for (int i = 0; i < 14; ++i) { fmn.key(Key::Down, fm); }
         expect(fmn.cursor() == 14 && fmn.key(Key::Enter, fm).cmd == Cmd::FocusPause, "X06: Enter on the item returns FocusPause");
         Model pm;
         pm.purist = true;
